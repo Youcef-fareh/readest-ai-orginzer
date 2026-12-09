@@ -3,21 +3,25 @@
 ## 1. Foundation and feasibility
 
 - [x] Generate and verify the Gradle Wrapper.
-- [ ] Run the shared screen in Kotlin/Wasm and on Windows/JVM.
+- [x] Run the shared screen in Kotlin/Wasm and on Windows/JVM.
 - [x] Confirm Gradle task names and dependency resolution.
 - [ ] Confirm browser PWA install and offline shell behavior.
 - [ ] Create a narrow JavaScript reader bridge for the feasibility prototype.
 - [ ] Evaluate Windows WebView2 and file-system interop.
 - [ ] Decide storage libraries for desktop and browser.
-- [ ] Document the build, run, and packaging commands.
+- [x] Document the build, run, and packaging commands.
 
 ## 2. Core reading MVP
 
-- [ ] Create domain models for books, libraries, shelves, and reading progress.
-- [ ] Implement native file import and Windows folder scanning.
+- [x] Create domain models for books, libraries, shelves, and reading progress.
+- [x] Implement native file import on Windows.
+- [ ] Implement Windows folder scanning.
 - [ ] Implement browser file import and browser storage limits.
 - [ ] Add EPUB and PDF rendering to the reader bridge.
-- [ ] Add table of contents, navigation, search, progress, and per-book settings.
+- [ ] Add table of contents and reading navigation.
+- [ ] Add EPUB/PDF rendering and document search.
+- [ ] Add progress and per-book settings.
+- [x] Add library search.
 - [ ] Add paginated and scrolling modes.
 - [ ] Add local metadata persistence and in-place Windows book storage.
 - [ ] Add backup and restore.

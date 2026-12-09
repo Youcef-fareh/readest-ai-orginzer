@@ -1,0 +1,146 @@
+package org.readest.app
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.serialization.json.Json
+import kotlinx.datetime.Clock
+import org.readest.app.domain.Book
+import org.readest.app.domain.BookFormat
+import org.readest.app.domain.ReadingProgress
+import org.readest.app.domain.Shelf
+import org.readest.app.platform.FileImportResult
+import kotlin.random.Random
+
+class LibraryState {
+    var shelves by mutableStateOf(
+        listOf(
+            Shelf("library", "Library", builtIn = true),
+            Shelf("reading", "Reading", builtIn = true),
+            Shelf("finished", "Finished", builtIn = true),
+            Shelf("audiobooks", "Audiobooks", builtIn = true)
+        )
+    )
+        private set
+
+    var books by mutableStateOf(
+        listOf(
+            Book(
+                id = "sample-epub",
+                title = "The Pragmatic Programmer",
+                authors = listOf("David Thomas", "Andrew Hunt"),
+                format = BookFormat.EPUB,
+                addedAtMillis = 1735689600000L,
+                progress = ReadingProgress(percent = 0.42f)
+            ),
+            Book(
+                id = "sample-pdf",
+                title = "Designing Data-Intensive Applications",
+                authors = listOf("Martin Kleppmann"),
+                format = BookFormat.PDF,
+                addedAtMillis = 1735776000000L,
+                progress = ReadingProgress(percent = 1f, finished = true)
+            )
+        )
+    )
+        private set
+
+    var query by mutableStateOf("")
+    var selectedShelfId by mutableStateOf("library")
+    var selectedBookId by mutableStateOf<String?>(null)
+    var importMessage by mutableStateOf<String?>(null)
+
+    val filteredBooks: List<Book>
+        get() {
+            val byShelf = when (selectedShelfId) {
+                "reading" -> books.filter {
+                    it.progress.percent > 0f && !it.progress.finished
+                }
+                "finished" -> books.filter { it.progress.finished }
+                "audiobooks" -> books.filter { it.format == BookFormat.AUDIOBOOK }
+                else -> books
+            }
+            val normalizedQuery = query.trim().lowercase()
+            if (normalizedQuery.isEmpty()) return byShelf
+
+            return byShelf.filter { book ->
+                book.title.lowercase().contains(normalizedQuery) ||
+                    book.authors.any { it.lowercase().contains(normalizedQuery) } ||
+                    book.format.name.lowercase().contains(normalizedQuery)
+            }
+        }
+
+    val selectedBook: Book?
+        get() = books.firstOrNull { it.id == selectedBookId }
+
+    fun onImportResult(result: FileImportResult) {
+        if (result.error != null) {
+            importMessage = result.error
+            return
+        }
+
+        if (result.files.isEmpty()) {
+            importMessage = "No supported book files selected."
+            return
+        }
+
+        val newBooks = result.files.map { file ->
+            Book(
+                id = "import-${Random.nextLong()}",
+                title = file.name.substringBeforeLast('.').ifBlank { file.name },
+                format = formatForFile(file.name),
+                sourcePath = file.path,
+                addedAtMillis = Clock.System.now().toEpochMilliseconds()
+            )
+        }
+
+        books = newBooks + books
+        importMessage = "${newBooks.size} book(s) added."
+    }
+
+    fun setProgress(bookId: String, percent: Float) {
+        val normalized = percent.coerceIn(0f, 1f)
+        books = books.map { book ->
+            if (book.id == bookId) {
+                book.copy(progress = ReadingProgress(normalized, finished = normalized >= 1f))
+            } else {
+                book
+            }
+        }
+    }
+
+    fun addShelf(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || shelves.any { it.name.equals(trimmed, ignoreCase = true) }) {
+            return
+        }
+        shelves = shelves + Shelf(
+            id = "shelf-${Random.nextInt(1_000_000)}",
+            name = trimmed
+        )
+    }
+
+    companion object {
+        val json = Json {
+            prettyPrint = true
+            encodeDefaults = true
+        }
+    }
+}
+
+private fun formatForFile(name: String): BookFormat {
+    return when (name.substringAfterLast('.', "").lowercase()) {
+        "epub" -> BookFormat.EPUB
+        "pdf" -> BookFormat.PDF
+        "mobi" -> BookFormat.MOBI
+        "azw3", "kf8" -> BookFormat.KF8
+        "fb2" -> BookFormat.FB2
+        "cbz" -> BookFormat.CBZ
+        "txt" -> BookFormat.TXT
+        "html", "htm" -> BookFormat.HTML
+        "md", "markdown" -> BookFormat.MARKDOWN
+        "mp3", "m4a", "m4b" -> BookFormat.AUDIOBOOK
+        else -> BookFormat.UNKNOWN
+    }
+}
+
