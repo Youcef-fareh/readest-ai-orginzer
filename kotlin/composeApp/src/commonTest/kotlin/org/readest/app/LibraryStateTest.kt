@@ -2,6 +2,8 @@ package org.readest.app
 
 import org.readest.app.domain.Book
 import org.readest.app.domain.BookFormat
+import org.readest.app.domain.ReadingSettings
+import org.readest.app.platform.exportMoonPlusCsv
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -61,5 +63,51 @@ class LibraryStateTest {
         val restored = LibraryState()
         assertTrue(restored.restoreBackupJson(backup))
         assertTrue(restored.shelves.any { it.name == "Research" })
+    }
+
+    @Test
+    fun sortingIsDeterministicByTitle() {
+        val state = LibraryState()
+        state.sortMode = "Title"
+        assertEquals("Designing Data-Intensive Applications", state.filteredBooks.first().title)
+    }
+
+    @Test
+    fun readingSettingsArePerBook() {
+        val state = LibraryState()
+        state.setReadingSettings(
+            "sample-epub",
+            ReadingSettings(fontScale = 1.25f, paginated = false, eInkMode = true)
+        )
+        val book = state.books.first { it.id == "sample-epub" }
+        assertEquals(1.25f, book.readingSettings.fontScale)
+        assertEquals(false, book.readingSettings.paginated)
+        assertEquals(true, book.readingSettings.eInkMode)
+    }
+
+    @Test
+    fun dictionaryCanBeAddedAndRemoved() {
+        val state = LibraryState()
+        state.addDictionary("C:\\Dictionaries\\jmdict.zip", "JMdict")
+        assertEquals(1, state.dictionaries.size)
+        state.removeDictionary(state.dictionaries.single().id)
+        assertTrue(state.dictionaries.isEmpty())
+    }
+
+    @Test
+    fun capturedArticleIsStored() {
+        val state = LibraryState()
+        state.captureArticle("https://example.com/article", "Example", "Article text")
+        assertTrue(state.capturedArticles.any { it.title == "Example" })
+    }
+
+    @Test
+    fun moonPlusCsvIsExportedWithAnnotationFields() {
+        val state = LibraryState()
+        state.addAnnotation("sample-epub", "quoted text", "my note")
+        val book = state.books.first { it.id == "sample-epub" }
+        val csv = exportMoonPlusCsv(book)
+        assertTrue(csv.contains("quoted text"))
+        assertTrue(csv.contains("my note"))
     }
 }

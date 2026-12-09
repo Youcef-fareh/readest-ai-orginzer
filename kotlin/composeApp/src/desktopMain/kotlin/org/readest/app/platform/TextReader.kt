@@ -31,3 +31,42 @@ actual fun speakText(text: String): Boolean {
 
 actual fun stopSpeaking() {
 }
+
+actual fun pickDictionaryFile(onResult: (String?, String?) -> Unit) {
+    java.awt.EventQueue.invokeLater {
+        val chooser = javax.swing.JFileChooser().apply {
+            dialogTitle = "Import dictionary"
+            fileFilter = javax.swing.filechooser.FileNameExtensionFilter(
+                "Dictionary packs",
+                "zip",
+                "mdx",
+                "dz"
+            )
+        }
+        if (chooser.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
+            val file = chooser.selectedFile
+            onResult(file.absolutePath, file.name)
+        } else {
+            onResult(null, null)
+        }
+    }
+}
+
+actual fun exportTextFile(fileName: String, text: String, onResult: (String?) -> Unit) {
+    java.awt.EventQueue.invokeLater {
+        val chooser = javax.swing.JFileChooser().apply {
+            dialogTitle = "Export annotations"
+            selectedFile = java.io.File(fileName)
+        }
+        if (chooser.showSaveDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
+            try {
+                java.nio.file.Files.writeString(chooser.selectedFile.toPath(), text)
+                onResult(chooser.selectedFile.absolutePath)
+            } catch (_: Exception) {
+                onResult(null)
+            }
+        } else {
+            onResult(null)
+        }
+    }
+}

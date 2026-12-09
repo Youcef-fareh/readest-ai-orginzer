@@ -15,3 +15,5 @@ expect fun pickBookFiles(onResult: (FileImportResult) -> Unit)
 expect fun readTextFile(path: String?, format: String): String?
 expect fun speakText(text: String): Boolean
 expect fun stopSpeaking()
+expect fun pickDictionaryFile(onResult: (String?, String?) -> Unit)
+expect fun exportTextFile(fileName: String, text: String, onResult: (String?) -> Unit)

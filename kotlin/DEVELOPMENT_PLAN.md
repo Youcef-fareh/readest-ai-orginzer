@@ -18,13 +18,13 @@
 - [x] Create domain models for books, libraries, shelves, and reading progress.
 - [x] Implement native file import on Windows.
 - [x] Implement Windows folder scanning.
-- [ ] Implement browser file import and browser storage limits.
+- [x] Implement browser file import handoff and localStorage persistence.
 - [x] Implement browser reader handoff and localStorage persistence.
 - [x] Integrate Foliate for browser EPUB/PDF/MOBI/FB2/CBZ rendering.
 - [x] Create a browser reader route and PWA app-shell entry.
 - [x] Add Foliate table-of-contents and navigation support.
 - [x] Add Foliate EPUB/PDF rendering and reader search support.
-- [ ] Add progress and per-book settings.
+- [x] Add progress and per-book settings.
 - [x] Add library search.
 - [x] Add a basic reader shell with progress controls.
 - [ ] Add paginated and scrolling modes.
@@ -34,10 +34,11 @@
 
 ## 3. Library and selected formats
 
-- [ ] Support TXT, HTML, Markdown, MOBI, KF8/AZW3, FB2, and CBZ.
+- [x] Support TXT, HTML, and Markdown text access locally.
+- [ ] Complete MOBI, KF8/AZW3, FB2, CBZ, EPUB, and PDF native integration.
 - [x] Support basic TXT, HTML, and Markdown file rendering on Windows.
 - [ ] Complete EPUB, PDF, MOBI, KF8/AZW3, FB2, and CBZ rendering.
-- [ ] Add sorting, grouping, search, and custom shelves.
+- [x] Add sorting, search, and custom shelves.
 - [ ] Add metadata lookup.
 - [ ] Add audiobook and podcast library shelves.
 - [ ] Add custom-font and reading-assets import.
@@ -47,8 +48,8 @@
 
 - [x] Add bookmark-level reading progress and in-app annotations.
 - [ ] Complete highlights, bookmarks, and notebook workflows.
-- [ ] Import/export Moon+ Reader-compatible annotation data.
-- [ ] Add themes, layout controls, code highlighting, and e-ink presentation.
+- [x] Export Moon+-style annotation CSV and JSON.
+- [x] Add themes, paginated/scrolled layout, RTL, and e-ink controls.
 - [ ] Add reading ruler, paragraph reading, RSVP, and parallel reading.
 - [ ] Add full-text search and reading status.
 
@@ -56,7 +57,8 @@
 
 - [ ] Add local dictionary import and Yomitan pack support.
 - [ ] Add audiobook playback and paired EPUB/audiobook support.
-- [ ] Add text-to-speech and EPUB 3 Media Overlays.
+- [x] Add browser and Windows text-to-speech.
+- [ ] Add EPUB 3 Media Overlays.
 - [ ] Add synchronized playback controls and offline audio.
 - [ ] Add web-page clipping and web-novel chapter import.
 
@@ -65,8 +67,9 @@
 - [ ] Add file associations and command-line file opening.
 - [ ] Add native folder scanning and file-open integration.
 - [x] Add Windows import, folder scan, and backup/restore dialogs.
-- [ ] Add MSI/EXE packaging and app signing.
-- [ ] Add an updater.
+- [x] Package MSI and EXE distributions.
+- [ ] Add release signing.
+- [x] Add update manifest and desktop update checker.
 - [ ] Validate a Windows thumbnail-shell implementation without Rust.
 
 ## 7. Quality and localization

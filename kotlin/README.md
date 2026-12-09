@@ -44,6 +44,9 @@ Builds:
 - Web-page clipping utility
 - Signed-packager and updater metadata boundaries
 - Native thumbnail-shell source scaffold
+- Sorting, per-book reading settings, RTL and e-ink controls
+- Dictionary import boundary and Yomitan-format recognition
+- Captured article metadata and Moon+ annotation export
 
 EPUB/PDF, browser IndexedDB/file storage, audio, dictionaries, localization,
 app signing/updating, and shell-thumbnail integration require separate

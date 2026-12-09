@@ -25,6 +25,18 @@ data class ReadingProgress(
 )
 
 @Serializable
+data class ReadingSettings(
+    val fontFamily: String = "System",
+    val fontScale: Float = 1f,
+    val lineSpacing: Float = 1.4f,
+    val margin: Float = 24f,
+    val paginated: Boolean = true,
+    val eInkMode: Boolean = false,
+    val contrastText: Boolean = false,
+    val rtl: Boolean = false
+)
+
+@Serializable
 data class Annotation(
     val id: String,
     val selectedText: String,
@@ -43,7 +55,8 @@ data class Book(
     val addedAtMillis: Long,
     val progress: ReadingProgress = ReadingProgress(),
     val shelfIds: Set<String> = emptySet(),
-    val annotations: List<Annotation> = emptyList()
+    val annotations: List<Annotation> = emptyList(),
+    val readingSettings: ReadingSettings = ReadingSettings()
 ) {
     val progressPercent: Int
         get() = (progress.percent.coerceIn(0f, 1f) * 100f).toInt()

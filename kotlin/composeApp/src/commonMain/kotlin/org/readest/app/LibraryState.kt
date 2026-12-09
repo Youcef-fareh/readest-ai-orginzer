@@ -12,6 +12,9 @@ import org.readest.app.domain.BookFormat
 import org.readest.app.domain.ReadingProgress
 import org.readest.app.domain.Shelf
 import org.readest.app.domain.Annotation
+import org.readest.app.domain.DictionaryPack
+import org.readest.app.domain.CapturedArticle
+import org.readest.app.domain.ReadingSettings
 import org.readest.app.platform.FileImportResult
 import org.readest.app.platform.LibrarySnapshot
 import org.readest.app.platform.loadLibrarySnapshot
@@ -55,6 +58,9 @@ class LibraryState(initialFilePath: String? = null) {
     var selectedShelfId by mutableStateOf("library")
     var selectedBookId by mutableStateOf<String?>(null)
     var importMessage by mutableStateOf<String?>(null)
+    var dictionaries by mutableStateOf(emptyList<DictionaryPack>())
+    var capturedArticles by mutableStateOf(emptyList<CapturedArticle>())
+    var sortMode by mutableStateOf("Title")
 
     init {
         val snapshot = loadLibrarySnapshot()
@@ -62,6 +68,8 @@ class LibraryState(initialFilePath: String? = null) {
             shelves = snapshot.shelves
             books = snapshot.books
             selectedShelfId = snapshot.activeShelfId
+            dictionaries = snapshot.dictionaries
+            capturedArticles = snapshot.capturedArticles
         }
         if (!initialFilePath.isNullOrBlank()) {
             val fileName = initialFilePath
@@ -91,12 +99,16 @@ class LibraryState(initialFilePath: String? = null) {
                 else -> books
             }
             val normalizedQuery = query.trim().lowercase()
-            if (normalizedQuery.isEmpty()) return byShelf
-
-            return byShelf.filter { book ->
+            val searched = if (normalizedQuery.isEmpty()) byShelf else byShelf.filter { book ->
                 book.title.lowercase().contains(normalizedQuery) ||
                     book.authors.any { it.lowercase().contains(normalizedQuery) } ||
                     book.format.name.lowercase().contains(normalizedQuery)
+            }
+            return when (sortMode) {
+                "Author" -> searched.sortedBy { it.authors.firstOrNull().orEmpty().lowercase() }
+                "Progress" -> searched.sortedByDescending { it.progress.percent }
+                "Recent" -> searched.sortedByDescending { it.addedAtMillis }
+                else -> searched.sortedBy { it.title.lowercase() }
             }
         }
 
@@ -141,6 +153,43 @@ class LibraryState(initialFilePath: String? = null) {
         persist()
     }
 
+    fun setReadingSettings(bookId: String, settings: ReadingSettings) {
+        books = books.map { book ->
+            if (book.id == bookId) book.copy(readingSettings = settings) else book
+        }
+        persist()
+    }
+
+    fun addDictionary(path: String, name: String) {
+        val trimmedName = name.trim()
+        if (trimmedName.isEmpty()) return
+        dictionaries = dictionaries + DictionaryPack(
+            id = "dictionary-${Random.nextLong()}",
+            name = trimmedName,
+            sourcePath = path,
+            format = if (path.lowercase().endsWith(".zip")) "YOMITAN" else "LOCAL",
+            addedAtMillis = Clock.System.now().toEpochMilliseconds()
+        )
+        persist()
+    }
+
+    fun removeDictionary(id: String) {
+        dictionaries = dictionaries.filterNot { it.id == id }
+        persist()
+    }
+
+    fun captureArticle(url: String, title: String, text: String) {
+        if (url.trim().isEmpty()) return
+        capturedArticles = capturedArticles + CapturedArticle(
+            id = "article-${Random.nextLong()}",
+            title = title.trim().ifBlank { url },
+            sourceUrl = url.trim(),
+            text = text.trim(),
+            capturedAtMillis = Clock.System.now().toEpochMilliseconds()
+        )
+        persist()
+    }
+
     fun addShelf(name: String) {
         val trimmed = name.trim()
         if (trimmed.isEmpty() || shelves.any { it.name.equals(trimmed, ignoreCase = true) }) {
@@ -163,7 +212,9 @@ class LibraryState(initialFilePath: String? = null) {
             LibrarySnapshot(
                 books = books,
                 shelves = shelves,
-                activeShelfId = selectedShelfId
+                activeShelfId = selectedShelfId,
+                dictionaries = dictionaries,
+                capturedArticles = capturedArticles
             )
         )
     }
@@ -191,7 +242,9 @@ class LibraryState(initialFilePath: String? = null) {
         LibrarySnapshot(
             books = books,
             shelves = shelves,
-            activeShelfId = selectedShelfId
+            activeShelfId = selectedShelfId,
+            dictionaries = dictionaries,
+            capturedArticles = capturedArticles
         )
     )
 

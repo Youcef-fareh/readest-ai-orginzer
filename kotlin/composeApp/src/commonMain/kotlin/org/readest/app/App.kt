@@ -39,6 +39,10 @@ import org.readest.app.platform.exportLibraryBackup
 import org.readest.app.platform.importLibraryBackup
 import org.readest.app.platform.speakText
 import org.readest.app.platform.stopSpeaking
+import org.readest.app.platform.pickDictionaryFile
+import org.readest.app.platform.exportTextFile
+import org.readest.app.platform.exportMoonPlusCsv
+import org.readest.app.domain.ReadingSettings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,6 +93,7 @@ fun App(initialFilePath: String? = null) {
                     book = state.selectedBook!!,
                     onBack = { state.selectedBookId = null },
                     onProgress = { state.setProgress(state.selectedBook!!.id, it) },
+                    onSettings = { state.setReadingSettings(state.selectedBook!!.id, it) },
                     onAnnotation = { selectedText, note ->
                         state.addAnnotation(state.selectedBook!!.id, selectedText, note)
                     },
@@ -110,6 +115,8 @@ private fun LibraryScreen(
     modifier: Modifier = Modifier
 ) {
     var newShelfName by remember { mutableStateOf("") }
+    var captureUrl by remember { mutableStateOf("") }
+    var captureTitle by remember { mutableStateOf("") }
     Column(modifier = modifier.padding(16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -188,6 +195,51 @@ private fun LibraryScreen(
             }
         }
 
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("Title", "Author", "Progress", "Recent").forEach { mode ->
+                FilterChip(
+                    selected = state.sortMode == mode,
+                    onClick = { state.sortMode = mode },
+                    label = { Text(mode) }
+                )
+            }
+            Button(onClick = {
+                pickDictionaryFile { path, name ->
+                    if (path != null && name != null) state.addDictionary(path, name)
+                }
+            }) {
+                Text("Dictionary")
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                value = captureUrl,
+                onValueChange = { captureUrl = it },
+                label = { Text("Capture URL") },
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                value = captureTitle,
+                onValueChange = { captureTitle = it },
+                label = { Text("Title") },
+                modifier = Modifier.weight(1f)
+            )
+            Button(onClick = {
+                state.captureArticle(captureUrl, captureTitle, "")
+                captureUrl = ""
+                captureTitle = ""
+            }) {
+                Text("Capture")
+            }
+        }
+
         if (state.filteredBooks.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -257,11 +309,13 @@ private fun ReaderScreen(
     book: Book,
     onBack: () -> Unit,
     onProgress: (Float) -> Unit,
+    onSettings: (ReadingSettings) -> Unit,
     onAnnotation: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var selectedText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    var settings by remember(book.id) { mutableStateOf(book.readingSettings) }
     val textContent = readTextFile(book.sourcePath, book.format.name)
     Column(modifier = modifier.padding(16.dp)) {
         Row(
@@ -285,6 +339,35 @@ private fun ReaderScreen(
                 text = "Reader renderer prototype",
                 modifier = Modifier.padding(top = 8.dp)
             )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = settings.paginated,
+                    onClick = {
+                        settings = settings.copy(paginated = !settings.paginated)
+                        onSettings(settings)
+                    },
+                    label = { Text(if (settings.paginated) "Paginated" else "Scrolled") }
+                )
+                FilterChip(
+                    selected = settings.eInkMode,
+                    onClick = {
+                        settings = settings.copy(eInkMode = !settings.eInkMode)
+                        onSettings(settings)
+                    },
+                    label = { Text("E-ink") }
+                )
+                FilterChip(
+                    selected = settings.rtl,
+                    onClick = {
+                        settings = settings.copy(rtl = !settings.rtl)
+                        onSettings(settings)
+                    },
+                    label = { Text("RTL") }
+                )
+            }
             textContent?.let { content ->
                 Text(
                     text = content.take(4_000),
@@ -318,6 +401,21 @@ private fun ReaderScreen(
                     text = "\"${annotation.selectedText}\"${if (annotation.note.isBlank()) "" else " - ${annotation.note}"}",
                     modifier = Modifier.padding(top = 8.dp)
                 )
+            }
+            if (book.annotations.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = {
+                        exportTextFile(
+                            "${book.title}-moon-plus.csv",
+                            exportMoonPlusCsv(book)
+                        ) {}
+                    }) {
+                        Text("Export Moon+ CSV")
+                    }
+                }
             }
             Button(
                 onClick = { onProgress((book.progress.percent + 0.1f).coerceAtMost(1f)) },
