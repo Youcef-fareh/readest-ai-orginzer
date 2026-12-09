@@ -35,6 +35,8 @@ Builds:
 - Basic TXT, HTML, and Markdown text reading on Windows
 - PWA manifest and offline app-shell service worker
 - Serialized reader command/event protocol
+- Foliate browser reader for EPUB, PDF, MOBI, KF8/AZW3, FB2, and CBZ
+- Windows command-line file-open support
 
 EPUB/PDF, browser IndexedDB/file storage, audio, dictionaries, localization,
 app signing/updating, and shell-thumbnail integration require separate

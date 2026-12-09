@@ -2,7 +2,10 @@ const CACHE_NAME = "readest-kotlin-v1";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./manifest.webmanifest"
+  "./manifest.webmanifest",
+  "./reader/reader.html",
+  "./reader/reader.js",
+  "./reader/view.js"
 ];
 
 self.addEventListener("install", event => {

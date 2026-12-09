@@ -18,7 +18,7 @@ import org.readest.app.platform.loadLibrarySnapshot
 import org.readest.app.platform.saveLibrarySnapshot
 import kotlin.random.Random
 
-class LibraryState {
+class LibraryState(initialFilePath: String? = null) {
     var shelves by mutableStateOf(
         listOf(
             Shelf("library", "Library", builtIn = true),
@@ -62,6 +62,21 @@ class LibraryState {
             shelves = snapshot.shelves
             books = snapshot.books
             selectedShelfId = snapshot.activeShelfId
+        }
+        if (!initialFilePath.isNullOrBlank()) {
+            val fileName = initialFilePath
+                .substringAfterLast('\\')
+                .substringAfterLast('/')
+            val openedBook = Book(
+                id = "opened-${Random.nextLong()}",
+                title = fileName.substringBeforeLast('.').ifBlank { fileName },
+                format = formatForFile(fileName),
+                sourcePath = initialFilePath,
+                addedAtMillis = Clock.System.now().toEpochMilliseconds()
+            )
+            books = listOf(openedBook) + books
+            selectedBookId = openedBook.id
+            persist()
         }
     }
 

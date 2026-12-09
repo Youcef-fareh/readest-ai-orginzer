@@ -19,9 +19,10 @@
 - [x] Implement native file import on Windows.
 - [x] Implement Windows folder scanning.
 - [ ] Implement browser file import and browser storage limits.
-- [ ] Add EPUB and PDF rendering to the reader bridge.
-- [ ] Add table of contents and reading navigation.
-- [ ] Add EPUB/PDF rendering and document search.
+- [x] Integrate Foliate for browser EPUB/PDF/MOBI/FB2/CBZ rendering.
+- [x] Create a browser reader route and PWA app-shell entry.
+- [x] Add Foliate table-of-contents and navigation support.
+- [x] Add Foliate EPUB/PDF rendering and reader search support.
 - [ ] Add progress and per-book settings.
 - [x] Add library search.
 - [x] Add a basic reader shell with progress controls.

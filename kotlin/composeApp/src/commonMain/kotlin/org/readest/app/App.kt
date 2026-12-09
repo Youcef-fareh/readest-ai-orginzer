@@ -38,8 +38,10 @@ import org.readest.app.platform.importLibraryBackup
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App() {
-    val state = remember { LibraryState() }
+fun App(initialFilePath: String? = null) {
+    val state = remember(initialFilePath) {
+        LibraryState(initialFilePath)
+    }
     MaterialTheme {
         Scaffold(
             topBar = { TopAppBar(title = { Text("Readest Kotlin") }) }
