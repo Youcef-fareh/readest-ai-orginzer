@@ -25,6 +25,15 @@ data class ReadingProgress(
 )
 
 @Serializable
+data class Annotation(
+    val id: String,
+    val selectedText: String,
+    val note: String = "",
+    val location: String? = null,
+    val createdAtMillis: Long
+)
+
+@Serializable
 data class Book(
     val id: String,
     val title: String,
@@ -33,7 +42,8 @@ data class Book(
     val sourcePath: String? = null,
     val addedAtMillis: Long,
     val progress: ReadingProgress = ReadingProgress(),
-    val shelfIds: Set<String> = emptySet()
+    val shelfIds: Set<String> = emptySet(),
+    val annotations: List<Annotation> = emptyList()
 ) {
     val progressPercent: Int
         get() = (progress.percent.coerceIn(0f, 1f) * 100f).toInt()

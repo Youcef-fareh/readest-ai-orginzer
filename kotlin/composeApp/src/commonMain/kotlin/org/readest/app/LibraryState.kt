@@ -4,11 +4,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.decodeFromString
 import kotlinx.datetime.Clock
 import org.readest.app.domain.Book
 import org.readest.app.domain.BookFormat
 import org.readest.app.domain.ReadingProgress
 import org.readest.app.domain.Shelf
+import org.readest.app.domain.Annotation
 import org.readest.app.platform.FileImportResult
 import org.readest.app.platform.LibrarySnapshot
 import org.readest.app.platform.loadLibrarySnapshot
@@ -148,6 +151,49 @@ class LibraryState {
                 activeShelfId = selectedShelfId
             )
         )
+    }
+
+    fun addAnnotation(bookId: String, selectedText: String, note: String) {
+        val text = selectedText.trim()
+        if (text.isEmpty()) return
+        val annotation = Annotation(
+            id = "annotation-${Random.nextLong()}",
+            selectedText = text,
+            note = note.trim(),
+            createdAtMillis = Clock.System.now().toEpochMilliseconds()
+        )
+        books = books.map { book ->
+            if (book.id == bookId) {
+                book.copy(annotations = listOf(annotation) + book.annotations)
+            } else {
+                book
+            }
+        }
+        persist()
+    }
+
+    fun backupJson(): String = json.encodeToString(
+        LibrarySnapshot(
+            books = books,
+            shelves = shelves,
+            activeShelfId = selectedShelfId
+        )
+    )
+
+    fun restoreBackupJson(serialized: String): Boolean {
+        return try {
+            val snapshot = json.decodeFromString<LibrarySnapshot>(serialized)
+            if (snapshot.books.isEmpty() && snapshot.shelves.isEmpty()) false
+            else {
+                books = snapshot.books
+                shelves = snapshot.shelves
+                selectedShelfId = snapshot.activeShelfId
+                persist()
+                true
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     companion object {

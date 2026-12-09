@@ -13,3 +13,5 @@ data class LibrarySnapshot(
 
 expect fun loadLibrarySnapshot(): LibrarySnapshot?
 expect fun saveLibrarySnapshot(snapshot: LibrarySnapshot)
+expect fun exportLibraryBackup(serialized: String, onResult: (String?) -> Unit)
+expect fun importLibraryBackup(onResult: (String?) -> Unit)

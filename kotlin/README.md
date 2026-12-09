@@ -23,3 +23,20 @@ Builds:
 .\gradlew.bat :composeApp:packageDistributionForCurrentOS
 ```
 
+## Implemented prototype features
+
+- Shared Compose library UI for Web/Wasm and Windows
+- Windows file import and folder scan
+- Book format detection and library search
+- Built-in and custom shelves
+- Reading progress and in-app annotations
+- Desktop JSON persistence
+- Desktop backup and restore dialogs
+- Basic TXT, HTML, and Markdown text reading on Windows
+- PWA manifest and offline app-shell service worker
+- Serialized reader command/event protocol
+
+EPUB/PDF, browser IndexedDB/file storage, audio, dictionaries, localization,
+app signing/updating, and shell-thumbnail integration require separate
+milestones and platform credentials/toolchains.
+

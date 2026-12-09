@@ -42,3 +42,41 @@ actual fun saveLibrarySnapshot(snapshot: LibrarySnapshot) {
         StandardOpenOption.WRITE
     )
 }
+
+actual fun exportLibraryBackup(serialized: String, onResult: (String?) -> Unit) {
+    java.awt.EventQueue.invokeLater {
+        val chooser = javax.swing.JFileChooser().apply {
+            dialogTitle = "Export Readest backup"
+            selectedFile = java.io.File("readest-backup.json")
+        }
+        if (chooser.showSaveDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
+            try {
+                val file = chooser.selectedFile
+                val target = if (file.name.endsWith(".json", ignoreCase = true)) file else java.io.File(file.parentFile, file.name + ".json")
+                java.nio.file.Files.writeString(target.toPath(), serialized)
+                onResult(target.absolutePath)
+            } catch (error: Exception) {
+                onResult(null)
+            }
+        } else {
+            onResult(null)
+        }
+    }
+}
+
+actual fun importLibraryBackup(onResult: (String?) -> Unit) {
+    java.awt.EventQueue.invokeLater {
+        val chooser = javax.swing.JFileChooser().apply {
+            dialogTitle = "Restore Readest backup"
+        }
+        if (chooser.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
+            try {
+                onResult(java.nio.file.Files.readString(chooser.selectedFile.toPath()))
+            } catch (error: Exception) {
+                onResult(null)
+            }
+        } else {
+            onResult(null)
+        }
+    }
+}

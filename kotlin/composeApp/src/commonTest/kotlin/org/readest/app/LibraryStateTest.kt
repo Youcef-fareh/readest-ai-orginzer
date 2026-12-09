@@ -42,4 +42,25 @@ class LibraryStateTest {
 
         assertTrue(state.shelves.any { it.name == "Classics" })
     }
+
+    @Test
+    fun annotationIsAttachedToBook() {
+        val state = LibraryState()
+        state.addAnnotation("sample-epub", "Selected passage", "Remember this")
+
+        val book = state.books.first { it.id == "sample-epub" }
+        assertEquals(1, book.annotations.size)
+        assertEquals("Selected passage", book.annotations.single().selectedText)
+    }
+
+    @Test
+    fun backupRoundTripPreservesLibrary() {
+        val state = LibraryState()
+        state.addShelf("Research")
+        val backup = state.backupJson()
+
+        val restored = LibraryState()
+        assertTrue(restored.restoreBackupJson(backup))
+        assertTrue(restored.shelves.any { it.name == "Research" })
+    }
 }

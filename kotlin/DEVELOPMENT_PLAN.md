@@ -24,13 +24,17 @@
 - [ ] Add EPUB/PDF rendering and document search.
 - [ ] Add progress and per-book settings.
 - [x] Add library search.
+- [x] Add a basic reader shell with progress controls.
 - [ ] Add paginated and scrolling modes.
 - [ ] Add local metadata persistence and in-place Windows book storage.
-- [ ] Add backup and restore.
+- [x] Add local metadata persistence.
+- [x] Add desktop backup and restore.
 
 ## 3. Library and selected formats
 
 - [ ] Support TXT, HTML, Markdown, MOBI, KF8/AZW3, FB2, and CBZ.
+- [x] Support basic TXT, HTML, and Markdown file rendering on Windows.
+- [ ] Complete EPUB, PDF, MOBI, KF8/AZW3, FB2, and CBZ rendering.
 - [ ] Add sorting, grouping, search, and custom shelves.
 - [ ] Add metadata lookup.
 - [ ] Add audiobook and podcast library shelves.
@@ -39,7 +43,8 @@
 
 ## 4. Reading features
 
-- [ ] Add highlights, annotations, bookmarks, and the notebook.
+- [x] Add bookmark-level reading progress and in-app annotations.
+- [ ] Complete highlights, bookmarks, and notebook workflows.
 - [ ] Import/export Moon+ Reader-compatible annotation data.
 - [ ] Add themes, layout controls, code highlighting, and e-ink presentation.
 - [ ] Add reading ruler, paragraph reading, RSVP, and parallel reading.
@@ -57,6 +62,7 @@
 
 - [ ] Add file associations and command-line file opening.
 - [ ] Add native folder scanning and file-open integration.
+- [x] Add Windows import, folder scan, and backup/restore dialogs.
 - [ ] Add MSI/EXE packaging and app signing.
 - [ ] Add an updater.
 - [ ] Validate a Windows thumbnail-shell implementation without Rust.

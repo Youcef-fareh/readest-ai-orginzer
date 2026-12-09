@@ -23,12 +23,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.readest.app.domain.Book
 import org.readest.app.platform.pickBookFiles
 import org.readest.app.platform.scanBookFolders
+import org.readest.app.platform.readTextFile
+import org.readest.app.platform.exportLibraryBackup
+import org.readest.app.platform.importLibraryBackup
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,6 +49,9 @@ fun App() {
                     book = state.selectedBook!!,
                     onBack = { state.selectedBookId = null },
                     onProgress = { state.setProgress(state.selectedBook!!.id, it) },
+                    onAnnotation = { selectedText, note ->
+                        state.addAnnotation(state.selectedBook!!.id, selectedText, note)
+                    },
                     modifier = Modifier.fillMaxSize().padding(padding)
                 )
             } else {
@@ -60,6 +69,7 @@ private fun LibraryScreen(
     state: LibraryState,
     modifier: Modifier = Modifier
 ) {
+    var newShelfName by remember { mutableStateOf("") }
     Column(modifier = modifier.padding(16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -77,6 +87,24 @@ private fun LibraryScreen(
             }
             Button(onClick = { scanBookFolders(state::onImportResult) }) {
                 Text("Scan")
+            }
+            Button(onClick = {
+                exportLibraryBackup(state.backupJson()) { path ->
+                    state.importMessage = if (path == null) "Backup cancelled or failed." else "Backup saved: $path"
+                }
+            }) {
+                Text("Backup")
+            }
+            Button(onClick = {
+                importLibraryBackup { serialized ->
+                    state.importMessage = if (serialized != null && state.restoreBackupJson(serialized)) {
+                        "Backup restored."
+                    } else {
+                        "Restore cancelled or failed."
+                    }
+                }
+            }) {
+                Text("Restore")
             }
         }
 
@@ -98,6 +126,25 @@ private fun LibraryScreen(
                     onClick = { state.selectShelf(shelf.id) },
                     label = { Text(shelf.name) }
                 )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = newShelfName,
+                onValueChange = { newShelfName = it },
+                label = { Text("New shelf") },
+                modifier = Modifier.weight(1f)
+            )
+            Button(onClick = {
+                state.addShelf(newShelfName)
+                newShelfName = ""
+            }) {
+                Text("Add")
             }
         }
 
@@ -170,8 +217,12 @@ private fun ReaderScreen(
     book: Book,
     onBack: () -> Unit,
     onProgress: (Float) -> Unit,
+    onAnnotation: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var selectedText by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    val textContent = readTextFile(book.sourcePath, book.format.name)
     Column(modifier = modifier.padding(16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -194,6 +245,40 @@ private fun ReaderScreen(
                 text = "Reader renderer prototype",
                 modifier = Modifier.padding(top = 8.dp)
             )
+            textContent?.let { content ->
+                Text(
+                    text = content.take(4_000),
+                    modifier = Modifier.padding(top = 16.dp)
+                )
+            }
+            OutlinedTextField(
+                value = selectedText,
+                onValueChange = { selectedText = it },
+                label = { Text("Selected text") },
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+            )
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it },
+                label = { Text("Annotation") },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            )
+            Button(
+                onClick = {
+                    onAnnotation(selectedText, note)
+                    selectedText = ""
+                    note = ""
+                },
+                modifier = Modifier.padding(top = 8.dp)
+            ) {
+                Text("Save annotation")
+            }
+            book.annotations.forEach { annotation ->
+                Text(
+                    text = "\"${annotation.selectedText}\"${if (annotation.note.isBlank()) "" else " - ${annotation.note}"}",
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
             Button(
                 onClick = { onProgress((book.progress.percent + 0.1f).coerceAtMost(1f)) },
                 modifier = Modifier.padding(top = 24.dp)
