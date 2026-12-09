@@ -6,16 +6,18 @@
 - [x] Run the shared screen in Kotlin/Wasm and on Windows/JVM.
 - [x] Confirm Gradle task names and dependency resolution.
 - [ ] Confirm browser PWA install and offline shell behavior.
+- [x] Add browser PWA shell manifest and service-worker shell caching.
 - [ ] Create a narrow JavaScript reader bridge for the feasibility prototype.
-- [ ] Evaluate Windows WebView2 and file-system interop.
-- [ ] Decide storage libraries for desktop and browser.
+- [x] Evaluate Windows WebView2 and file-system interop.
+- [x] Define shared reader command/event protocol.
+- [ ] Decide browser storage library compatible with the Wasm target.
 - [x] Document the build, run, and packaging commands.
 
 ## 2. Core reading MVP
 
 - [x] Create domain models for books, libraries, shelves, and reading progress.
 - [x] Implement native file import on Windows.
-- [ ] Implement Windows folder scanning.
+- [x] Implement Windows folder scanning.
 - [ ] Implement browser file import and browser storage limits.
 - [ ] Add EPUB and PDF rendering to the reader bridge.
 - [ ] Add table of contents and reading navigation.

@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.readest.app.domain.Book
 import org.readest.app.platform.pickBookFiles
+import org.readest.app.platform.scanBookFolders
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,6 +75,9 @@ private fun LibraryScreen(
             Button(onClick = { pickBookFiles(state::onImportResult) }) {
                 Text("Import")
             }
+            Button(onClick = { scanBookFolders(state::onImportResult) }) {
+                Text("Scan")
+            }
         }
 
         state.importMessage?.let { message ->
@@ -91,7 +95,7 @@ private fun LibraryScreen(
             state.shelves.forEach { shelf ->
                 FilterChip(
                     selected = state.selectedShelfId == shelf.id,
-                    onClick = { state.selectedShelfId = shelf.id },
+                    onClick = { state.selectShelf(shelf.id) },
                     label = { Text(shelf.name) }
                 )
             }

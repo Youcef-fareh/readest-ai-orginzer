@@ -10,6 +10,9 @@ import org.readest.app.domain.BookFormat
 import org.readest.app.domain.ReadingProgress
 import org.readest.app.domain.Shelf
 import org.readest.app.platform.FileImportResult
+import org.readest.app.platform.LibrarySnapshot
+import org.readest.app.platform.loadLibrarySnapshot
+import org.readest.app.platform.saveLibrarySnapshot
 import kotlin.random.Random
 
 class LibraryState {
@@ -49,6 +52,15 @@ class LibraryState {
     var selectedShelfId by mutableStateOf("library")
     var selectedBookId by mutableStateOf<String?>(null)
     var importMessage by mutableStateOf<String?>(null)
+
+    init {
+        val snapshot = loadLibrarySnapshot()
+        if (snapshot != null) {
+            shelves = snapshot.shelves
+            books = snapshot.books
+            selectedShelfId = snapshot.activeShelfId
+        }
+    }
 
     val filteredBooks: List<Book>
         get() {
@@ -96,6 +108,7 @@ class LibraryState {
 
         books = newBooks + books
         importMessage = "${newBooks.size} book(s) added."
+        persist()
     }
 
     fun setProgress(bookId: String, percent: Float) {
@@ -107,6 +120,7 @@ class LibraryState {
                 book
             }
         }
+        persist()
     }
 
     fun addShelf(name: String) {
@@ -117,6 +131,22 @@ class LibraryState {
         shelves = shelves + Shelf(
             id = "shelf-${Random.nextInt(1_000_000)}",
             name = trimmed
+        )
+        persist()
+    }
+
+    fun selectShelf(shelfId: String) {
+        selectedShelfId = shelfId
+        persist()
+    }
+
+    fun persist() {
+        saveLibrarySnapshot(
+            LibrarySnapshot(
+                books = books,
+                shelves = shelves,
+                activeShelfId = selectedShelfId
+            )
         )
     }
 
