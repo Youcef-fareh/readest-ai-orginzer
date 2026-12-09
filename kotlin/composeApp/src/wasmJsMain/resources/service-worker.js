@@ -5,7 +5,8 @@ const APP_SHELL = [
   "./manifest.webmanifest",
   "./reader/reader.html",
   "./reader/reader.js",
-  "./reader/view.js"
+  "./reader/view.js",
+  "./clip.html"
 ];
 
 self.addEventListener("install", event => {

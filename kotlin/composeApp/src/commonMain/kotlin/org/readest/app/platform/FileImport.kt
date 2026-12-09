@@ -13,3 +13,5 @@ data class FileImportResult(
 
 expect fun pickBookFiles(onResult: (FileImportResult) -> Unit)
 expect fun readTextFile(path: String?, format: String): String?
+expect fun speakText(text: String): Boolean
+expect fun stopSpeaking()

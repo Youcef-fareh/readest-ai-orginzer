@@ -19,6 +19,7 @@
 - [x] Implement native file import on Windows.
 - [x] Implement Windows folder scanning.
 - [ ] Implement browser file import and browser storage limits.
+- [x] Implement browser reader handoff and localStorage persistence.
 - [x] Integrate Foliate for browser EPUB/PDF/MOBI/FB2/CBZ rendering.
 - [x] Create a browser reader route and PWA app-shell entry.
 - [x] Add Foliate table-of-contents and navigation support.

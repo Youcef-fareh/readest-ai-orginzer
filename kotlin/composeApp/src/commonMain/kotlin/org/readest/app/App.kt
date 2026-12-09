@@ -21,6 +21,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +37,8 @@ import org.readest.app.platform.scanBookFolders
 import org.readest.app.platform.readTextFile
 import org.readest.app.platform.exportLibraryBackup
 import org.readest.app.platform.importLibraryBackup
+import org.readest.app.platform.speakText
+import org.readest.app.platform.stopSpeaking
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,9 +46,43 @@ fun App(initialFilePath: String? = null) {
     val state = remember(initialFilePath) {
         LibraryState(initialFilePath)
     }
-    MaterialTheme {
+    var darkTheme by remember { mutableStateOf(false) }
+    var language by remember { mutableStateOf("English") }
+    var paginated by remember { mutableStateOf(true) }
+    val colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()
+    MaterialTheme(colorScheme = colorScheme) {
         Scaffold(
-            topBar = { TopAppBar(title = { Text("Readest Kotlin") }) }
+            topBar = {
+                TopAppBar(
+                    title = { Text(when (language) { "Arabic" -> "ريديست"; "Français" -> "Readest"; else -> "Readest Kotlin" }) },
+                    actions = {
+                        FilterChip(
+                            selected = darkTheme,
+                            onClick = { darkTheme = !darkTheme },
+                            label = { Text(if (darkTheme) "Dark" else "Light") },
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                        FilterChip(
+                            selected = paginated,
+                            onClick = { paginated = !paginated },
+                            label = { Text(if (paginated) "Paged" else "Scroll") },
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                        FilterChip(
+                            selected = true,
+                            onClick = {
+                                language = when (language) {
+                                    "English" -> "Français"
+                                    "Français" -> "Arabic"
+                                    else -> "English"
+                                }
+                            },
+                            label = { Text(language) },
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                    }
+                )
+            }
         ) { padding ->
             if (state.selectedBook != null) {
                 ReaderScreen(
@@ -286,6 +324,19 @@ private fun ReaderScreen(
                 modifier = Modifier.padding(top = 24.dp)
             ) {
                 Text("Mark 10% progress")
+            }
+            if (textContent != null) {
+                Row(
+                    modifier = Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = { speakText(textContent.take(10_000)) }) {
+                        Text("Read aloud")
+                    }
+                    Button(onClick = { stopSpeaking() }) {
+                        Text("Stop")
+                    }
+                }
             }
         }
     }

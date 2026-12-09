@@ -9,11 +9,29 @@
 </head>
 <body>
     <a id="open-reader" href="./reader/reader.html">Open full reader</a>
+    <a href="./clip.html">Clip web page</a>
     <div id="composeApp"></div>
     <noscript>
         <a href="./reader/reader.html">Open Foliate reader</a>
     </noscript>
     <script src="composeApp.js"></script>
+    <script>
+        globalThis.readestGetStorage = key => window.localStorage.getItem(key);
+        globalThis.readestSetStorage = (key, value) => window.localStorage.setItem(key, value);
+        globalThis.readestSpeak = text => {
+            if (!("speechSynthesis" in window)) return false;
+            const utterance = new SpeechSynthesisUtterance(text);
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utterance);
+            return true;
+        };
+        globalThis.readestStopSpeaking = () => {
+            if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        };
+        globalThis.readestOpenReader = () => {
+            window.location.href = "./reader/reader.html";
+        };
+    </script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

@@ -37,6 +37,13 @@ Builds:
 - Serialized reader command/event protocol
 - Foliate browser reader for EPUB, PDF, MOBI, KF8/AZW3, FB2, and CBZ
 - Windows command-line file-open support
+- Browser localStorage metadata persistence
+- Browser Foliate/PWA import handoff
+- Browser Web Speech and Windows SAPI read-aloud
+- Light/dark themes, paged/scrolled control, and EN/FR/AR selector
+- Web-page clipping utility
+- Signed-packager and updater metadata boundaries
+- Native thumbnail-shell source scaffold
 
 EPUB/PDF, browser IndexedDB/file storage, audio, dictionaries, localization,
 app signing/updating, and shell-thumbnail integration require separate
