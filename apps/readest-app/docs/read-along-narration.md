@@ -147,6 +147,10 @@ Two behaviours worth knowing:
   read-alongs, and what Storyteller produces at its finest granularity) gives
   true word-by-word highlighting for free. Readest does not interpolate word
   positions inside a clip, so the highlight can never drift out of sync.
+- **The transcript, the media notification and Highlight Current Sentence use
+  sentences.** Clips that time words or phrases are joined into the sentence
+  they make up, the one a synthesized voice would read (#8589). A clip that
+  holds a sentence or more is left as the publisher cut it.
 - **Paired audiobooks do not highlight text.** A separate audiobook has no
   sentence or word timings, so highlighting a whole mapped chapter would be
   misleading. Readest instead maps the current page proportionally into that
@@ -164,13 +168,48 @@ Two behaviours worth knowing:
   text span.
 - **Sentence-by-sentence and A-B repeat step by par.** Both modes stop or
   loop at mark boundaries, and a recording's marks are whatever the publisher
-  timed, so word-level SMIL pauses after every word. Paired audiobooks, whose
+  timed, so word-level SMIL pauses after every word. Previous and next sentence
+  step by par too. Paired audiobooks, whose
   marks are whole chapters, hide both controls.
 - **Unnarrated sections are skipped.** Publishers routinely leave front matter,
   indexes and notes out of the recording. Playback steps over those sections
   rather than stalling on silence; starting Read Aloud in unnarrated front
   matter jumps forward to the first narrated section. To have those sections
   read too, choose a synthetic voice.
+
+### Read-aloud EPUBs on Audiobookshelf
+
+An Audiobookshelf item that holds an audiobook and an EPUB shows as two
+library books: the audiobook, which opens in the player, and the EPUB, which
+opens in the reader (#8483). When that EPUB's Media Overlays are a recording of
+the item's audiobook, for example a Storyteller read-aloud EPUB made from it,
+the EPUB shares the item's listening position (#8484):
+
+- **Opening the EPUB** after an Audiobookshelf client played on moves the
+  reader to the sentence playing at the server's position. That happens when
+  the server's row is newer than this device's reading (the usual newest-wins
+  rule) and its position moved since this device last pushed or followed it.
+  When the server's reading position also moved, into a section without
+  narration (an appendix another device read on into), the reader goes there
+  instead: only reading puts it there, and reading there leaves the listening
+  position behind.
+- **Reading** pushes the first narrated sentence on the page as the listening
+  position, with the reading position. **Read Aloud** pushes the sentence it is
+  playing, so pausing it and resuming in another client continues there.
+- **Pages without narration** (cover, contents, colophon) push no listening
+  position, and neither does a page that already shows it, so opening the
+  book never rewinds a listener to the top of their page.
+
+`src/services/audiobookshelf/overlayTimeline.ts` places each SMIL clip on the
+audiobook's timeline. SMIL clips are timed from the start of their own audio
+file, so the files are laid end to end, sorted by name with numbers compared
+as numbers, each as long as its last clip reaches. That is how Storyteller
+splits and names them, and it stretches each file's clips to cover the file.
+The timeline is used only when its length is within 3 seconds of the item's
+audiobook, the tolerance Storyteller allows when mapping its own read-aloud
+EPUBs. An EPUB aligned to another recording, or one that left out a chapter
+(Storyteller 2 drops audio that matched no text, such as opening credits),
+syncs its reading position only.
 
 ### How it works
 
@@ -184,7 +223,7 @@ Embedded Media Overlay support lives in `src/services/tts/mediaOverlay/`:
 | File | Role |
 | --- | --- |
 | `parseSmil.ts` | Pure SMIL parsing: `parseSmilClock` (SMIL clock values) and `parseSmil` (walks `<body>`/`<seq>`/`<par>` in document order, resolving hrefs against the SMIL file). |
-| `MediaOverlaySection.ts` | Per-section index: resolves each par's text fragment to a DOM `Range` in the section document, groups pars into blocks by nearest block-level ancestor, and builds the SSML the controller consumes. |
+| `MediaOverlaySection.ts` | Per-section index: resolves each par's text fragment to a DOM `Range` in the section document, groups pars into blocks by nearest block-level ancestor, joins word- and phrase-level pars into `sentences`, and builds the SSML the controller consumes. |
 | `MediaOverlayTTS.ts` | Stands in for foliate's `TTS`. Same navigation surface (`start`/`resume`/`next`/`prev`/`nextMark`/`prevMark`/`from`/`setMark`/`getLastRange`), but marks come from the par list. |
 | `MediaOverlayClient.ts` | `implements TTSClient`. Plays clips off one `HTMLMediaElement`, emitting a `boundary` as each par becomes audible. |
 
