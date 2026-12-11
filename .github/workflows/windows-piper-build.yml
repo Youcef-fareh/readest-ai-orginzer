@@ -1,0 +1,104 @@
+name: Windows Piper Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Windows x64 installer
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: setup node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
+        with:
+          node-version: 24
+
+      - name: install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: copy pdfjs-dist and simplecc-dist to public directory
+        run: pnpm --filter @readest/readest-app setup-vendors
+
+      - name: install Rust stable
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: allow long paths in cargo git checkouts
+        run: git config --global core.longpaths true
+
+      - name: create app environment
+        env:
+          NEXT_PUBLIC_POSTHOG_KEY: ${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}
+          NEXT_PUBLIC_POSTHOG_HOST: ${{ secrets.NEXT_PUBLIC_POSTHOG_HOST }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        shell: pwsh
+        run: |
+          $envLines = @(
+            "NEXT_PUBLIC_POSTHOG_KEY=$env:NEXT_PUBLIC_POSTHOG_KEY",
+            "NEXT_PUBLIC_POSTHOG_HOST=$env:NEXT_PUBLIC_POSTHOG_HOST",
+            "NEXT_PUBLIC_SUPABASE_URL=$env:NEXT_PUBLIC_SUPABASE_URL",
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY=$env:NEXT_PUBLIC_SUPABASE_ANON_KEY",
+            "NEXT_PUBLIC_APP_PLATFORM=tauri",
+            "SENTRY_DSN=$env:SENTRY_DSN",
+            "SENTRY_AUTH_TOKEN=$env:SENTRY_AUTH_TOKEN",
+            "SENTRY_ORG=readest",
+            "SENTRY_PROJECT=readest"
+          )
+          node -e "require('fs').writeFileSync('.env.local', process.argv[1])" ($envLines -join "`n")
+          Copy-Item .env.local apps/readest-app/.env.local
+
+      - name: disable updater bundle signing for this test build
+        shell: pwsh
+        run: |
+          node -e "require('fs').writeFileSync('apps\\readest-app\\src-tauri\\tauri.windows-ci.conf.json', JSON.stringify({ bundle: { createUpdaterArtifacts: false } }))"
+
+      - name: build Windows x64 installer
+        shell: pwsh
+        run: |
+          Set-Location apps\readest-app
+          pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis --config src-tauri\tauri.windows-ci.conf.json
+          Set-Location ..\..
+
+          $installer = Get-ChildItem 'target\x86_64-pc-windows-msvc\release\bundle\nsis' -Filter '*-setup.exe' |
+            Select-Object -First 1
+          $portable = 'target\x86_64-pc-windows-msvc\release\readest.exe'
+          if (-not $installer) {
+            throw 'The Windows NSIS installer was not produced.'
+          }
+          if (-not (Test-Path $portable)) {
+            throw 'The portable Windows executable was not produced.'
+          }
+          "INSTALLER_PATH=$($installer.FullName)" >> $env:GITHUB_ENV
+          "PORTABLE_PATH=$((Resolve-Path $portable).Path)" >> $env:GITHUB_ENV
+
+      - name: publish installer and portable executable to a prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "windows-piper-$env:GITHUB_RUN_ID"
+          gh release create $tag "$env:INSTALLER_PATH" "$env:PORTABLE_PATH" `
+            --target $env:GITHUB_SHA `
+            --prerelease `
+            --title "Readest Windows Piper test build $env:GITHUB_RUN_NUMBER" `
+            --notes "Windows x64 test build with native Piper support. This prerelease is not signed for automatic updates."
