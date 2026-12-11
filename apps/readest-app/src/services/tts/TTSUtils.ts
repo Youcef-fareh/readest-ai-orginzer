@@ -104,7 +104,25 @@ export class TTSUtils {
 
   private static getPreferences(): Record<string, string> {
     const storedPreferences = localStorage.getItem(this.LOCAL_STORAGE_KEY);
-    return storedPreferences ? JSON.parse(storedPreferences) : {};
+    if (!storedPreferences) return {};
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(storedPreferences);
+    } catch (error) {
+      console.warn('Ignoring invalid saved TTS preferences', error);
+      return {};
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      console.warn('Ignoring invalid saved TTS preferences');
+      return {};
+    }
+
+    const preferences: Record<string, string> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === 'string') preferences[key] = value;
+    }
+    return preferences;
   }
 
   // Sorts voices matching the given locale (e.g. 'en-GB') before the rest,

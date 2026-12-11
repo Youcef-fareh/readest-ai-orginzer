@@ -61,6 +61,8 @@ mod mobi_parser;
 mod nightly_update;
 mod parser_common;
 mod pdf_parser;
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+mod piper_tts;
 mod range_file;
 mod sentry_config;
 #[cfg(desktop)]
@@ -212,6 +214,11 @@ fn allow_paths_in_scopes<R: tauri::Runtime>(
         // for directories; files go through SAF / content-URIs and don't use
         // asset_protocol_scope. Nothing to do here.
     }
+}
+
+#[command]
+fn piper_is_available() -> bool {
+    cfg!(all(target_os = "windows", target_arch = "x86_64"))
 }
 
 #[cfg(desktop)]
@@ -694,6 +701,13 @@ pub fn run() {
             dir_scanner::read_dir,
             backup_zip::write_backup_zip,
             tts_pack::tts_write_pack,
+            piper_is_available,
+            #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+            piper_tts::piper_list_installed_voices,
+            #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+            piper_tts::piper_download_voice,
+            #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+            piper_tts::piper_synthesize,
             backup_zip::extract_backup_zip,
             epub_parser::parse_epub_metadata,
             epub_parser::extract_epub_cover_full,

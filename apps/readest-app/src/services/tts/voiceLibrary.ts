@@ -10,6 +10,7 @@ import { MULTILINGUAL_LANG, type TTSVoice, type TTSVoicesGroup } from './types';
 import { groupProviderVoices as group } from './voiceGroups';
 import { getNativeClient, READEST_TTS_ENGINE } from './voicePreview';
 import { WebSpeechClient } from './WebSpeechClient';
+import { PiperSpeechProvider, PIPER_TTS_ENGINE } from './providers/piper';
 
 // Every voice this device can read with, for choosing a language's default
 // voice outside a reading session (Settings opened from the library). Groups
@@ -39,19 +40,28 @@ export const loadVoiceLibrary = async ({
     appService?.isAndroidApp || appService?.isIOSApp || appService?.isLinuxApp
       ? getNativeClient()
       : null;
-  const [edgeVoices, readestVoices, customVoices] = await Promise.all([
+  const piper = appService?.isWindowsApp ? new PiperSpeechProvider() : null;
+  const [edgeVoices, readestVoices, customVoices, , , piperReady] = await Promise.all([
     edge.getAllVoices(),
     readest.getAllVoices().catch(() => [] as TTSVoice[]),
     custom.getAllVoices().catch(() => [] as TTSVoice[]),
     web.init(),
     native && !native.initialized ? native.init().catch(() => false) : null,
+    piper ? piper.init() : Promise.resolve(false),
   ]);
+  const piperVoices =
+    piperReady && piper
+      ? await piper.getAllVoices().catch((error: unknown) => {
+          console.error('Could not load Piper voices for the voice library', error);
+          return [];
+        })
+      : [];
   const systemVoices = [
     ...(await web.getAllVoices()),
     ...(native?.initialized ? await native.getAllVoices() : []),
   ];
   const languages = new Set(
-    [...customVoices, ...readestVoices, ...edgeVoices, ...systemVoices]
+    [...customVoices, ...readestVoices, ...edgeVoices, ...piperVoices, ...systemVoices]
       .map((voice) => voice.lang.split('-')[0]!.toLowerCase())
       .filter((lang) => lang && lang !== MULTILINGUAL_LANG),
   );
@@ -62,6 +72,7 @@ export const loadVoiceLibrary = async ({
         ...group(custom, CUSTOM_TTS_PROVIDER_ID, customVoices, lang, false),
         ...group(readest, READEST_TTS_ENGINE, readestVoices, lang, false),
         ...group(edge, edge.id, edgeVoices, lang, false),
+        ...(piper ? group(piper, PIPER_TTS_ENGINE, piperVoices, lang, !piperReady) : []),
         ...(native?.initialized ? await native.getVoices(lang) : []),
         ...(await web.getVoices(lang)),
       ].filter((voiceGroup) => voiceGroup.voices.length > 0),

@@ -47,6 +47,16 @@ describe('TTSUtils favorite voices', () => {
     expect(TTSUtils.toggleFavoriteVoice('edge-tts', 'x')).toBe(true);
   });
 
+  it('recovers from invalid saved voice preferences', () => {
+    localStorage.setItem('ttsPreferredVoices', '{not json');
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    TTSUtils.setPreferredClient('piper-tts', 'en');
+
+    expect(TTSUtils.getPreferredClient('en')).toBe('piper-tts');
+    expect(warning).toHaveBeenCalled();
+  });
+
   it('leaves the favorites as they were when storage refuses the write', () => {
     TTSUtils.toggleFavoriteVoice('edge-tts', 'en-US-AriaNeural');
     vi.spyOn(localStorage, 'setItem').mockImplementation(() => {

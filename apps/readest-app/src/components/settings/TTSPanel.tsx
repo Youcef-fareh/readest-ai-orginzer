@@ -19,6 +19,7 @@ import {
 import { getTTSCacheConfig, setTTSCacheConfig } from '@/services/tts/providers/bookCacheStore';
 import { TTSUtils } from '@/services/tts/TTSUtils';
 import { loadVoiceLibrary, type VoiceLibrary } from '@/services/tts/voiceLibrary';
+import { isPiperAvailable } from '@/services/tts/providers/piper';
 import { getEnabledCustomTTSServices } from '@/store/customTTSStore';
 import { useBookDataStore } from '@/store/bookDataStore';
 import { getVoiceLanguageName } from '@/components/tts/VoiceList';
@@ -30,6 +31,7 @@ import {
   SettingsSwitchRow,
 } from './primitives';
 import CustomTTSServices from './CustomTTSServices';
+import PiperVoiceDownloads from './PiperVoiceDownloads';
 import TTSVoicesPage from './TTSVoicesPage';
 import TTSHighlightStyleEditor, { TTSHighlightStyle } from './theme/TTSHighlightStyleEditor';
 
@@ -46,6 +48,8 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
   const { token, user } = useAuth();
   const hasPremium = isCustomTTSAllowed(token);
   const [showCustomServices, setShowCustomServices] = useState(false);
+  const [showPiperVoices, setShowPiperVoices] = useState(false);
+  const [piperAvailable, setPiperAvailable] = useState(false);
   const [returnTo, setReturnTo] = useState(() => returnToVoices);
   const [showVoices, setShowVoices] = useState(returnTo !== null);
   // Spent on this mount: a later open of Settings starts on this panel again.
@@ -161,6 +165,22 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
     };
   }, [appService, hasPremium]);
 
+  useEffect(() => {
+    let current = true;
+    if (!appService?.isWindowsApp) {
+      setPiperAvailable(false);
+      return () => {
+        current = false;
+      };
+    }
+    void isPiperAvailable().then((available) => {
+      if (current) setPiperAvailable(available);
+    });
+    return () => {
+      current = false;
+    };
+  }, [appService]);
+
   const refreshDefaultVoiceName = async () => {
     const chosen = TTSUtils.getDefaultVoice(voiceLang);
     if (!voiceLibrary || !chosen) return setDefaultVoiceName(null);
@@ -246,6 +266,24 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
     );
   }
 
+  if (showPiperVoices) {
+    return (
+      <div className='w-full'>
+        <PiperVoiceDownloads
+          onBack={() => setShowPiperVoices(false)}
+          onInstalled={async () => {
+            const library = await loadVoiceLibrary({
+              appService,
+              customServices: getEnabledCustomTTSServices,
+              customAllowed: hasPremium,
+            });
+            setVoiceLibrary(library);
+          }}
+        />
+      </div>
+    );
+  }
+
   if (showCustomServices) {
     return (
       <div className='w-full'>
@@ -270,6 +308,14 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
           onClick={handleOpenCustomServices}
           data-setting-id='settings.tts.customServices'
         />
+        {piperAvailable && (
+          <NavigationRow
+            title='Piper'
+            status={['en', 'ar', 'fr'].map(getVoiceLanguageName).join(' · ')}
+            onClick={() => setShowPiperVoices(true)}
+            data-setting-id='settings.tts.piper'
+          />
+        )}
       </BoxedList>
 
       <TTSHighlightStyleEditor

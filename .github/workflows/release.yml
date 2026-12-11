@@ -19,6 +19,7 @@ jobs:
       release_url: ${{ steps.get-release.outputs.release_url }}
       release_note: ${{ steps.get-release-notes.outputs.release_note }}
       release_version: ${{ steps.get-release-notes.outputs.release_version }}
+      build_matrix: ${{ steps.select-build-targets.outputs.build_matrix }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,8 +55,28 @@ jobs:
             console.log('Formatted release note:', releaseNote);
             core.setOutput('release_version', version);
             core.setOutput('release_note', releaseNote);
+      - name: select build targets
+        id: select-build-targets
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const config = [
+              { os: 'ubuntu-latest', release: 'android', arch: 'arm64', rust_target: 'aarch64-linux-android', android_args: '-t aarch64' },
+              { os: 'ubuntu-latest', release: 'android', arch: 'armv7', rust_target: 'armv7-linux-androideabi', android_args: '-t armv7' },
+              { os: 'ubuntu-latest', release: 'android', arch: 'legacy', rust_target: 'i686-linux-android,x86_64-linux-android', android_args: '-t i686 -t x86_64' },
+              { os: 'ubuntu-22.04', release: 'linux', arch: 'x86_64', rust_target: 'x86_64-unknown-linux-gnu' },
+              { os: 'ubuntu-22.04-arm', release: 'linux', arch: 'aarch64', rust_target: 'aarch64-unknown-linux-gnu' },
+              { os: 'macos-latest', release: 'macos', arch: 'aarch64', rust_target: 'x86_64-apple-darwin,aarch64-apple-darwin', args: '--target universal-apple-darwin --config src-tauri/tauri.macos-nonestore.conf.json' },
+              { os: 'windows-latest', release: 'windows', arch: 'x86_64', rust_target: 'x86_64-pc-windows-msvc', args: '--target x86_64-pc-windows-msvc --bundles nsis' },
+              { os: 'windows-latest', release: 'windows', arch: 'aarch64', rust_target: 'aarch64-pc-windows-msvc', args: '--target aarch64-pc-windows-msvc --bundles nsis' },
+            ];
+            const selected = context.eventName === 'workflow_dispatch'
+              ? config.filter((target) => target.os === 'windows-latest' && target.arch === 'x86_64')
+              : config;
+            core.setOutput('build_matrix', JSON.stringify(selected));
 
   update-release:
+    if: github.event_name == 'release'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -167,6 +188,7 @@ jobs:
             }
 
   build-koreader-plugin:
+    if: github.event_name == 'release'
     needs: get-release
     permissions:
       contents: write
@@ -213,6 +235,7 @@ jobs:
           .github/scripts/retry.sh gh release upload ${{ needs.get-release.outputs.release_tag }} ${plugin_zip} --clobber
 
   build-calibre-plugin:
+    if: github.event_name == 'release'
     needs: get-release
     permissions:
       contents: write
@@ -240,6 +263,7 @@ jobs:
           .github/scripts/retry.sh gh release upload ${{ needs.get-release.outputs.release_tag }} ${plugin_zip} --clobber
 
   build-crosspoint-plugin:
+    if: github.event_name == 'release'
     needs: get-release
     permissions:
       contents: write
@@ -276,6 +300,7 @@ jobs:
           .github/scripts/retry.sh gh release upload ${{ needs.get-release.outputs.release_tag }} ${plugin_zip} --clobber
 
   build-browser-extension:
+    if: github.event_name == 'release'
     needs: get-release
     permissions:
       contents: write
@@ -318,50 +343,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config:
-          # One APK per ABI group; `arch` names the APK and its updater key
-          # (android-<arch>, see src/helpers/updater.ts::getAndroidPlatformKey).
-          - os: ubuntu-latest
-            release: android
-            arch: arm64
-            rust_target: aarch64-linux-android
-            android_args: '-t aarch64'
-          - os: ubuntu-latest
-            release: android
-            arch: armv7
-            rust_target: armv7-linux-androideabi
-            android_args: '-t armv7'
-          - os: ubuntu-latest
-            release: android
-            arch: legacy
-            rust_target: i686-linux-android,x86_64-linux-android
-            android_args: '-t i686 -t x86_64'
-          - os: ubuntu-22.04
-            release: linux
-            arch: x86_64
-            rust_target: x86_64-unknown-linux-gnu
-          - os: ubuntu-22.04-arm
-            release: linux
-            arch: aarch64
-            rust_target: aarch64-unknown-linux-gnu
-          - os: macos-latest
-            release: macos
-            arch: aarch64
-            rust_target: x86_64-apple-darwin,aarch64-apple-darwin
-            # --config layers the iCloud overlay (Developer ID provisioning
-            # profile + entitlements) onto the direct-distribution build; see
-            # src-tauri/tauri.macos-nonestore.conf.json.
-            args: '--target universal-apple-darwin --config src-tauri/tauri.macos-nonestore.conf.json'
-          - os: windows-latest
-            release: windows
-            arch: x86_64
-            rust_target: x86_64-pc-windows-msvc
-            args: '--target x86_64-pc-windows-msvc --bundles nsis'
-          - os: windows-latest
-            release: windows
-            arch: aarch64
-            rust_target: aarch64-pc-windows-msvc
-            args: '--target aarch64-pc-windows-msvc --bundles nsis'
+        config: ${{ fromJSON(needs.get-release.outputs.build_matrix) }}
 
     runs-on: ${{ matrix.config.os }}
     # An Android build is capped at 90 below; the job backstop leaves room for
@@ -718,7 +700,7 @@ jobs:
             exit 1
           fi
 
-          portable_url="https://github.com/readest/readest/releases/download/${{ needs.get-release.outputs.release_tag }}/$bin_file"
+          portable_url="https://github.com/${{ github.repository }}/releases/download/${{ needs.get-release.outputs.release_tag }}/$bin_file"
           portable_sig=$(cat $bin_file.sig)
 
           jq --arg url "$portable_url" \
@@ -732,8 +714,8 @@ jobs:
   # Runs once after every build leg, so the three Android legs (and the
   # desktop legs that also rewrite latest.json) never race on the asset.
   update-android-latest-json:
+    if: ${{ github.event_name == 'release' && !cancelled() }}
     needs: [get-release, build-tauri]
-    if: ${{ !cancelled() }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -782,6 +764,7 @@ jobs:
           .github/scripts/retry.sh gh release upload "$tag" latest.json --clobber
 
   upload-to-r2:
+    if: github.event_name == 'release'
     needs: [get-release, build-tauri, update-android-latest-json]
     permissions:
       contents: read

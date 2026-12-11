@@ -8,6 +8,7 @@ import {
   CUSTOM_TTS_PROVIDER_ID,
   OpenAICompatibleSpeechProvider,
 } from './providers/openaiCompatible';
+import { PIPER_TTS_ENGINE, PiperSpeechProvider } from './providers/piper';
 import { fetchReadestVoicePreview } from './providers/readest';
 import { asTTSController, ttsSessionManager } from './TTSSessionManager';
 
@@ -37,6 +38,7 @@ const PREVIEW_ENGINES = new Set([
   CUSTOM_TTS_PROVIDER_ID,
   WEB_SPEECH_ENGINE,
   NATIVE_TTS_ENGINE,
+  PIPER_TTS_ENGINE,
 ]);
 
 // Recorded narration has no voice to preview: it is the book's own audio.
@@ -139,6 +141,9 @@ const synthesizeEdge = async ({ voiceId, lang, text }: VoicePreview) => {
   }
 };
 
+const synthesizePiper = async ({ voiceId, lang, text }: VoicePreview, signal: AbortSignal) =>
+  new PiperSpeechProvider().synthesize({ voice: voiceId, lang, text, pitch: 1 }, signal);
+
 // Held while speaking: Chrome may collect an utterance mid-speech and never
 // fire its end.
 let utterance: SpeechSynthesisUtterance | null = null;
@@ -207,6 +212,8 @@ export const playVoicePreview = async (
   } else if (engine === CUSTOM_TTS_PROVIDER_ID) {
     const provider = new OpenAICompatibleSpeechProvider(customServices, async () => true);
     data = (await provider.synthesize({ lang, text, voice: voiceId, pitch: 1 }, signal)).audio;
+  } else if (engine === PIPER_TTS_ENGINE) {
+    data = (await synthesizePiper(preview, signal)).audio;
   } else {
     throw new Error(`No preview for ${engine}`);
   }
