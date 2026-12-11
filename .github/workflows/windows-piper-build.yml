@@ -43,6 +43,13 @@ jobs:
       - name: allow long paths in cargo git checkouts
         run: git config --global core.longpaths true
 
+      - name: fetch Windows Rust dependencies
+        run: cargo fetch --manifest-path apps\readest-app\src-tauri\Cargo.toml --target x86_64-pc-windows-msvc
+
+      - name: patch MSVC include_next in eSpeak headers
+        shell: pwsh
+        run: .github\scripts\patch-espeak-msvc.ps1
+
       - name: create app environment
         env:
           NEXT_PUBLIC_POSTHOG_KEY: ${{ secrets.NEXT_PUBLIC_POSTHOG_KEY }}
