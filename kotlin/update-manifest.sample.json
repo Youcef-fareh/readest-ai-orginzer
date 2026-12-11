@@ -1,7 +1,0 @@
-{
-  "version": "0.2.0",
-  "url": "https://example.invalid/Readest-0.2.0.msi",
-  "sha256": "REPLACE_WITH_RELEASE_PACKAGE_SHA256",
-  "mandatory": false,
-  "notes": "Reader and library improvements"
-}
