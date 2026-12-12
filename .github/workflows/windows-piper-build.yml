@@ -79,6 +79,17 @@ jobs:
         run: |
           node -e "require('fs').writeFileSync('apps\\readest-app\\src-tauri\\tauri.windows-ci.conf.json', JSON.stringify({ bundle: { createUpdaterArtifacts: false } }))"
 
+      - name: prepare ONNX Runtime DLL destinations
+        shell: pwsh
+        run: |
+          $releaseDirectories = @(
+            'target\release',
+            'target\x86_64-pc-windows-msvc\release'
+          )
+          foreach ($directory in $releaseDirectories) {
+            New-Item -ItemType Directory -Force -Path "$directory\examples", "$directory\deps" | Out-Null
+          }
+
       - name: build Windows x64 installer
         shell: pwsh
         run: |
