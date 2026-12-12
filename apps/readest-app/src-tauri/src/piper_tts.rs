@@ -107,7 +107,7 @@ static VOICES: [Voice; 3] = [
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
-struct DownloadProgress {
+pub(crate) struct DownloadProgress {
     downloaded_bytes: u64,
     total_bytes: u64,
 }
