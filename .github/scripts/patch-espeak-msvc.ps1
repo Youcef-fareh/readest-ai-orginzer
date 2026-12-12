@@ -8,35 +8,27 @@ if (-not $crate) {
 
 $encoding = New-Object System.Text.UTF8Encoding $false
 # MSVC lacks this Clang/GCC include probe; zero makes eSpeak use its Windows fallback.
-$headers = @(
-  @{
-    Path = Join-Path $crate.FullName 'espeak-ng\src\include\compat\endian.h'
-    Guard = '#define ENDIAN_H_COMPAT_SHIM'
-  },
-  @{
-    Path = Join-Path $crate.FullName 'espeak-ng\src\include\compat\unistd.h'
-    Guard = '#define UNISTD_H_COMPAT_SHIM'
-  }
-)
+$compatDirectory = Join-Path $crate.FullName 'espeak-ng\src\include\compat'
+$headers = Get-ChildItem -Path $compatDirectory -Filter '*.h' -File -Recurse |
+  Where-Object { [System.IO.File]::ReadAllText($_.FullName).Contains('__has_include_next(') }
+
+if (-not $headers) {
+  throw 'No eSpeak headers using __has_include_next were found.'
+}
 
 foreach ($header in $headers) {
-  $content = [System.IO.File]::ReadAllText($header.Path)
+  $content = [System.IO.File]::ReadAllText($header.FullName)
   $macro = '#define __has_include_next(header) 0'
   if ($content.Contains($macro)) {
     continue
   }
 
-  if (-not $content.Contains($header.Guard)) {
-    throw "Unexpected eSpeak compatibility header: $($header.Path)"
-  }
-
   $newline = if ($content.Contains("`r`n")) { "`r`n" } else { "`n" }
-  $replacement = @(
-    $header.Guard
+  $fallback = @(
     '#if defined(_MSC_VER) && !defined(__has_include_next)'
     $macro
     '#endif'
+    ''
   ) -join $newline
-  $content = $content.Replace($header.Guard, $replacement)
-  [System.IO.File]::WriteAllText($header.Path, $content, $encoding)
+  [System.IO.File]::WriteAllText($header.FullName, $fallback + $content, $encoding)
 }

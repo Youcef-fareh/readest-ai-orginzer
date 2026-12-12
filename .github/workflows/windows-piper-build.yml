@@ -84,9 +84,16 @@ jobs:
         run: |
           Set-Location apps\readest-app
           pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis --config src-tauri\tauri.windows-ci.conf.json
+          if ($LASTEXITCODE -ne 0) {
+            throw "Tauri build failed with exit code $LASTEXITCODE."
+          }
           Set-Location ..\..
 
-          $installer = Get-ChildItem 'target\x86_64-pc-windows-msvc\release\bundle\nsis' -Filter '*-setup.exe' |
+          $installerDirectory = 'target\x86_64-pc-windows-msvc\release\bundle\nsis'
+          if (-not (Test-Path $installerDirectory)) {
+            throw "Tauri build completed without producing the NSIS installer directory."
+          }
+          $installer = Get-ChildItem $installerDirectory -Filter '*-setup.exe' |
             Select-Object -First 1
           $portable = 'target\x86_64-pc-windows-msvc\release\readest.exe'
           if (-not $installer) {
