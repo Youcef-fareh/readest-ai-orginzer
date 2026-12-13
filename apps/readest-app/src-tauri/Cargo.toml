@@ -236,6 +236,7 @@ windows = { version = "0.61", features = [
 
 [target.'cfg(all(target_os = "windows", target_arch = "x86_64"))'.dependencies]
 piper-rs = "0.2.0"
+espeak-rs-sys = { version = "0.2.0", features = ["compile-espeak-intonations"] }
 sha2 = "0.10"
 
 [target.'cfg(target_os = "android")'.dependencies]

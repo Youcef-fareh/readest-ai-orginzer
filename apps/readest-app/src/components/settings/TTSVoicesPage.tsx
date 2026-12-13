@@ -26,6 +26,7 @@ interface TTSVoicesPageProps {
   onBack: () => void;
   onDefaultChange: () => void;
   onOpenPiperDownloads?: () => void;
+  windowsSystemTTS?: boolean;
   // The engine to show at first ('' for all of them): the one on show before a
   // sign-in round trip.
   initialSection: string;
@@ -48,6 +49,7 @@ const TTSVoicesPage: React.FC<TTSVoicesPageProps> = ({
   onBack,
   onDefaultChange,
   onOpenPiperDownloads,
+  windowsSystemTTS = false,
   initialSection,
   onLeave,
 }) => {
@@ -166,8 +168,19 @@ const TTSVoicesPage: React.FC<TTSVoicesPageProps> = ({
       {onOpenPiperDownloads && (
         <BoxedList
           title={_('Offline voices')}
-          description={_('Download Piper voice models to use text-to-speech offline')}
+          description={_('Choose installed Windows voices or download Piper voice models')}
         >
+          {windowsSystemTTS && (
+            <NavigationRow
+              title='Windows System TTS'
+              status={_('Use locally installed Windows voices')}
+              onClick={() => {
+                preview.stop();
+                setSection('web-speech/web-speech-api');
+              }}
+              data-setting-id='settings.tts.windowsSystemTTS'
+            />
+          )}
           <NavigationRow
             title='Piper'
             status={_('Download and manage voice models')}

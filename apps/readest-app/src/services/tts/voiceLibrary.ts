@@ -35,7 +35,11 @@ export const loadVoiceLibrary = async ({
   const edge = new EdgeSpeechProvider();
   const readest = new ReadestVoiceProvider();
   const custom = new OpenAICompatibleSpeechProvider(customServices, async () => customAllowed);
-  const web = new WebSpeechClient();
+  const isWindows = appService?.isWindowsApp ?? false;
+  const web = new WebSpeechClient(undefined, {
+    offlineVoicesOnly: isWindows,
+    voiceGroupName: isWindows ? 'Windows System TTS (offline)' : 'Web TTS',
+  });
   const native =
     appService?.isAndroidApp || appService?.isIOSApp || appService?.isLinuxApp
       ? getNativeClient()

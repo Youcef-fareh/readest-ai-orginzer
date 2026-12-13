@@ -131,6 +131,33 @@ describe('TTSVoicesPage', () => {
 
   afterEach(cleanup);
 
+  it('opens the locally installed Windows voices section from Offline voices', async () => {
+    const windowsLibrary: VoiceLibrary = {
+      ...library,
+      getVoices: async (lang) => [
+        ...(VOICES[lang] ?? []),
+        {
+          id: 'web-speech-api',
+          name: 'Windows System TTS (offline)',
+          engine: 'web-speech',
+          voices: [{ id: 'windows:zira', name: 'Zira', lang: 'en-US' }],
+        },
+      ],
+    };
+    renderPage({
+      library: windowsLibrary,
+      onOpenPiperDownloads: vi.fn(),
+      windowsSystemTTS: true,
+    });
+
+    fireEvent.click(await screen.findByText('Windows System TTS'));
+
+    await waitFor(() => {
+      expect(engineSelect().value).toBe('web-speech/web-speech-api');
+    });
+    expect(screen.getByText('Zira')).toBeTruthy();
+  });
+
   it("picks a language's default voice without touching the other languages", async () => {
     const { onDefaultChange } = renderPage();
     fireEvent.click(await screen.findByText('Ryan'));

@@ -69,6 +69,30 @@ describe('WebSpeechClient getVoices', () => {
   test('does not support word boundaries (sentence highlight only)', () => {
     expect(client.getCapabilities().wordBoundaries).toBe(false);
   });
+
+  test('can expose only locally installed Windows voices as an offline engine', async () => {
+    const remoteVoice = { ...makeVoice('Online', 'en-US'), localService: false };
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: {
+        getVoices: () => [...voices, remoteVoice],
+        cancel: vi.fn(),
+        pause: vi.fn(),
+        resume: vi.fn(),
+        speak: vi.fn(),
+      },
+      configurable: true,
+    });
+    const offlineClient = new WebSpeechClient(undefined, {
+      offlineVoicesOnly: true,
+      voiceGroupName: 'Windows System TTS (offline)',
+    });
+    await offlineClient.init();
+
+    const [group] = await offlineClient.getVoices('en');
+
+    expect(group?.name).toBe('Windows System TTS (offline)');
+    expect(group?.voices.map((voice) => voice.name)).toEqual(['Ana', 'Aria', 'Sonia']);
+  });
 });
 
 // A platform with no speech voices reports an empty list and never fires

@@ -12,6 +12,8 @@ mod windows;
 #[cfg(target_os = "android")]
 mod android;
 
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+use espeak_rs_sys as _;
 use tauri::utils::config::BackgroundThrottlingPolicy;
 #[cfg(target_os = "macos")]
 use tauri::TitleBarStyle;
@@ -217,8 +219,15 @@ fn allow_paths_in_scopes<R: tauri::Runtime>(
 }
 
 #[command]
-fn piper_is_available() -> bool {
-    let available = cfg!(all(target_os = "windows", target_arch = "x86_64"));
+fn piper_is_available<R: tauri::Runtime>(app: AppHandle<R>) -> bool {
+    let target_supported = cfg!(all(target_os = "windows", target_arch = "x86_64"));
+    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+    let available = target_supported && piper_tts::configure_espeak_data(&app);
+    #[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
+    let available = {
+        let _ = app;
+        target_supported
+    };
     log::info!(
         "[Piper] Native availability probe returned {} ({}-{}).",
         available,

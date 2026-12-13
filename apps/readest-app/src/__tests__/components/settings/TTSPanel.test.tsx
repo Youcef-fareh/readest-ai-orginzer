@@ -158,11 +158,13 @@ describe('TTSPanel voice library row', () => {
     render(<TTSPanel bookKey='' onRegisterReset={vi.fn()} />);
 
     expect(await screen.findByText('Piper is unavailable in this build')).toBeTruthy();
+    expect(screen.getByText('Windows System TTS')).toBeTruthy();
     fireEvent.click(screen.getByText('Voice Library'));
 
     expect(
-      await screen.findByText('Download Piper voice models to use text-to-speech offline'),
+      await screen.findByText('Choose installed Windows voices or download Piper voice models'),
     ).toBeTruthy();
+    expect(screen.getByText('Windows System TTS')).toBeTruthy();
     expect(screen.getByText('Download and manage voice models')).toBeTruthy();
   });
 });

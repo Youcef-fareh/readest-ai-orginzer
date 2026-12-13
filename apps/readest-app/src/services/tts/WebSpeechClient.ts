@@ -96,11 +96,18 @@ export class WebSpeechClient implements TTSClient {
   #currentVoiceId = '';
   #rate = 1.0;
   #pitch = 1.0;
+  #offlineVoicesOnly: boolean;
+  #voiceGroupName: string;
 
   #synth = window.speechSynthesis;
 
-  constructor(controller?: TTSController) {
+  constructor(
+    controller?: TTSController,
+    options: { offlineVoicesOnly?: boolean; voiceGroupName?: string } = {},
+  ) {
     this.controller = controller;
+    this.#offlineVoicesOnly = options.offlineVoicesOnly ?? false;
+    this.#voiceGroupName = options.voiceGroupName ?? 'Web TTS';
   }
 
   async init() {
@@ -114,11 +121,14 @@ export class WebSpeechClient implements TTSClient {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        this.#voices = this.#synth.getVoices().map((voice) => {
+        const voices = this.#synth.getVoices().map((voice) => {
           const webSpeechVoice = voice as WebSpeechVoice;
           webSpeechVoice.id = voice.voiceURI || voice.name;
           return webSpeechVoice;
         });
+        this.#voices = this.#offlineVoicesOnly
+          ? voices.filter((voice) => voice.localService)
+          : voices;
         // console.log('Voices', this.#voices);
         resolve();
       };
@@ -294,7 +304,7 @@ export class WebSpeechClient implements TTSClient {
 
     const voicesGroup: TTSVoicesGroup = {
       id: 'web-speech-api',
-      name: 'Web TTS',
+      name: this.#voiceGroupName,
       engine: this.name,
       voices: voices.sort(TTSUtils.sortVoicesPreferLocaleFunc(locale)),
       disabled: !this.initialized || voices.length === 0,

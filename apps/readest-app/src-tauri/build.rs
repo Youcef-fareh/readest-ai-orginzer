@@ -9,6 +9,9 @@ fn main() {
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     if target_os == "windows" {
         build_windows_thumbnail();
+        if env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64") {
+            prepare_piper_espeak_data();
+        }
     }
     if target_os == "android" {
         // The APK ships the library stripped (see gen/android/app/build.gradle.kts),
@@ -93,6 +96,62 @@ fn main() {
         ]),
     ))
     .expect("failed to run tauri-build");
+}
+
+fn prepare_piper_espeak_data() {
+    let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR is not set"));
+    let profile = env::var("PROFILE").expect("PROFILE is not set");
+    let build_dir = out_dir
+        .ancestors()
+        .find(|path| {
+            path.file_name().and_then(|name| name.to_str()) == Some("build")
+                && path
+                    .parent()
+                    .and_then(Path::file_name)
+                    .and_then(|name| name.to_str())
+                    == Some(profile.as_str())
+        })
+        .expect("could not locate the Cargo build directory");
+
+    let data_dir = fs::read_dir(build_dir)
+        .expect("could not inspect Cargo build outputs")
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with("espeak-rs-sys-")
+        })
+        .map(|entry| entry.path().join("out").join("build").join("espeak-ng-data"))
+        .find(|path| {
+            ["phondata", "en_dict", "ar_dict", "fr_dict"]
+                .iter()
+                .all(|file| path.join(file).is_file())
+        })
+        .expect(
+            "compiled eSpeak-NG data was not built; enable espeak-rs-sys/compile-espeak-intonations",
+        );
+
+    let destination = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"))
+        .join("resources")
+        .join("espeak-ng-data");
+    copy_directory(&data_dir, &destination).expect("could not stage Piper eSpeak-NG data");
+    println!("cargo:rerun-if-changed={}", data_dir.display());
+}
+
+fn copy_directory(source: &Path, destination: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(destination)?;
+    for entry in fs::read_dir(source)? {
+        let entry = entry?;
+        let source_path = entry.path();
+        let destination_path = destination.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_directory(&source_path, &destination_path)?;
+        } else {
+            fs::copy(source_path, destination_path)?;
+        }
+    }
+    Ok(())
 }
 
 /// Bake the app version from `package.json` into the crate as `READEST_APP_VERSION`

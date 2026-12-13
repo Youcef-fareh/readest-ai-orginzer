@@ -113,6 +113,7 @@ pub(crate) struct DownloadProgress {
 }
 
 static ENGINES: OnceLock<Mutex<HashMap<&'static str, Piper>>> = OnceLock::new();
+static ESPEAK_DATA_CONFIGURED: OnceLock<Result<(), String>> = OnceLock::new();
 
 fn models_dir<R: tauri::Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
     Ok(app
@@ -120,6 +121,28 @@ fn models_dir<R: tauri::Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> 
         .app_data_dir()
         .map_err(|error| error.to_string())?
         .join("piper-voices"))
+}
+
+pub(crate) fn configure_espeak_data<R: tauri::Runtime>(app: &AppHandle<R>) -> bool {
+    match ESPEAK_DATA_CONFIGURED.get_or_init(|| {
+        let resource_dir = app
+            .path()
+            .resource_dir()
+            .map_err(|error| format!("Could not resolve app resources: {error}"))?;
+        let data_dir = resource_dir.join("espeak-ng-data");
+        if !data_dir.join("phondata").is_file() {
+            return Err("Bundled eSpeak-NG phoneme data is missing".to_string());
+        }
+        std::env::set_var("PIPER_ESPEAKNG_DATA_DIRECTORY", resource_dir);
+        log::info!("[Piper] Bundled eSpeak-NG data is configured.");
+        Ok(())
+    }) {
+        Ok(()) => true,
+        Err(error) => {
+            log::error!("[Piper] {error}");
+            false
+        }
+    }
 }
 
 fn model_by_id(model_id: &str) -> Option<&'static Model> {
@@ -444,6 +467,9 @@ pub async fn piper_synthesize<R: tauri::Runtime>(
 ) -> Result<String, String> {
     if text.trim().is_empty() || text.chars().count() > MAX_TEXT_CHARS {
         return Err("Piper text must contain between 1 and 5,000 characters".to_string());
+    }
+    if !configure_espeak_data(&app) {
+        return Err("Bundled eSpeak-NG phoneme data is unavailable".to_string());
     }
     let voice = VOICES
         .iter()

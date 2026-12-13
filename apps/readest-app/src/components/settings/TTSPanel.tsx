@@ -260,6 +260,7 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
           onOpenPiperDownloads={
             appService?.isWindowsApp ? () => setShowPiperVoices(true) : undefined
           }
+          windowsSystemTTS={appService?.isWindowsApp}
           initialSection={returnTo ?? ''}
           onLeave={(section) => {
             returnToVoices = section;
@@ -311,7 +312,24 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
           onClick={handleOpenCustomServices}
           data-setting-id='settings.tts.customServices'
         />
-        {appService?.isWindowsApp && (
+      </BoxedList>
+
+      {appService?.isWindowsApp && (
+        <BoxedList
+          title={_('Offline voices')}
+          description={_(
+            'Use installed Windows voices available to WebView2, or download Piper voices. OneCore voices may not be exposed by every Windows or WebView2 version.',
+          )}
+        >
+          <NavigationRow
+            title='Windows System TTS'
+            status={_('Use locally installed Windows voices')}
+            onClick={() => {
+              setReturnTo('web-speech/web-speech-api');
+              setShowVoices(true);
+            }}
+            data-setting-id='settings.tts.windowsSystemTTS'
+          />
           <NavigationRow
             title='Piper'
             status={
@@ -326,8 +344,8 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
             onClick={() => setShowPiperVoices(true)}
             data-setting-id='settings.tts.piper'
           />
-        )}
-      </BoxedList>
+        </BoxedList>
+      )}
 
       <TTSHighlightStyleEditor
         granularity={ttsHighlightGranularity}
