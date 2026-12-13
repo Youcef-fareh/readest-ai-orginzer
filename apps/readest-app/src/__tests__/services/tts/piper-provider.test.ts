@@ -5,12 +5,19 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(),
 }));
 
+vi.mock('@tauri-apps/plugin-log', () => ({
+  error: vi.fn().mockResolvedValue(undefined),
+}));
+
 import { invoke } from '@tauri-apps/api/core';
+import { error as logError } from '@tauri-apps/plugin-log';
 import { PiperSpeechProvider } from '@/services/tts/providers/piper';
 
 describe('PiperSpeechProvider', () => {
   beforeEach(() => {
     vi.mocked(invoke).mockReset();
+    vi.mocked(logError).mockReset();
+    vi.mocked(logError).mockResolvedValue(undefined);
   });
 
   it('only enables voices whose model is installed', async () => {
@@ -41,5 +48,32 @@ describe('PiperSpeechProvider', () => {
 
     expect([...new Uint8Array(result.audio)]).toEqual([...wav]);
     expect(result.boundaries).toEqual([]);
+  });
+
+  it('writes availability-command failures to the native log', async () => {
+    vi.mocked(invoke).mockRejectedValue(new Error('command not found'));
+
+    await expect(new PiperSpeechProvider().init()).resolves.toBe(false);
+
+    expect(logError).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '[Piper] Could not check Piper availability: Error: command not found',
+      ),
+    );
+  });
+
+  it('writes installed-model listing failures to the native log', async () => {
+    vi.mocked(invoke).mockImplementation(async (command: string) => {
+      if (command === 'piper_is_available') return true as unknown;
+      throw new Error('access denied');
+    });
+
+    await expect(new PiperSpeechProvider().init()).resolves.toBe(false);
+
+    expect(logError).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '[Piper] Could not load installed Piper voices: Error: access denied',
+      ),
+    );
   });
 });

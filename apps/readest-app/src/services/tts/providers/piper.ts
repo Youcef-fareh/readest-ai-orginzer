@@ -1,4 +1,5 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
+import { error as logError } from '@tauri-apps/plugin-log';
 import type { TTSVoice } from '../types';
 import type { SpeechProvider, SpeechSynthesisRequest, SpeechSynthesisResult } from './types';
 
@@ -93,11 +94,21 @@ const decodeBase64 = (value: string): ArrayBuffer => {
   return bytes.buffer;
 };
 
+const logPiperError = async (message: string, cause: unknown): Promise<void> => {
+  const details = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+  console.error(message, cause);
+  try {
+    await logError(`[Piper] ${message}: ${details}`);
+  } catch (loggingError) {
+    console.error('[Piper] Could not write diagnostic to the native log', loggingError);
+  }
+};
+
 export const isPiperAvailable = async (): Promise<boolean> => {
   try {
     return await invoke<boolean>('piper_is_available');
   } catch (error) {
-    console.error('Could not check Piper availability', error);
+    await logPiperError('Could not check Piper availability', error);
     return false;
   }
 };
@@ -117,7 +128,7 @@ export class PiperSpeechProvider implements SpeechProvider {
       await this.refreshInstalledModels();
       return true;
     } catch (error) {
-      console.error('Could not load installed Piper voices', error);
+      await logPiperError('Could not load installed Piper voices', error);
       this.#available = false;
       return false;
     }

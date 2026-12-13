@@ -24,6 +24,7 @@ const PiperVoiceDownloads: React.FC<PiperVoiceDownloadsProps> = ({ onBack, onIns
   const [installed, setInstalled] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [progress, setProgress] = useState<Record<string, PiperDownloadProgress>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -46,7 +47,7 @@ const PiperVoiceDownloads: React.FC<PiperVoiceDownloadsProps> = ({ onBack, onIns
     return () => {
       mounted.current = false;
     };
-  }, [provider]);
+  }, [provider, loadAttempt]);
 
   const download = async (modelId: string) => {
     setDownloading(modelId);
@@ -94,9 +95,22 @@ const PiperVoiceDownloads: React.FC<PiperVoiceDownloadsProps> = ({ onBack, onIns
           <PiSpinner className='text-base-content/60 h-6 w-6 animate-spin' />
         </div>
       ) : loadError ? (
-        <p className='text-error px-4 py-6' role='alert'>
-          {loadError}
-        </p>
+        <div className='flex flex-col items-center gap-3 px-4 py-6'>
+          <p className='text-error' role='alert'>
+            {loadError}
+          </p>
+          <button
+            type='button'
+            className='btn btn-sm btn-outline'
+            onClick={() => {
+              setLoading(true);
+              setLoadError(null);
+              setLoadAttempt((attempt) => attempt + 1);
+            }}
+          >
+            {_('Retry')}
+          </button>
+        </div>
       ) : (
         <div className='flex flex-col gap-4'>
           {PIPER_VOICE_MODELS.map((model) => {

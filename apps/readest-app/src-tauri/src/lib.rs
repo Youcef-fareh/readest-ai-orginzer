@@ -218,7 +218,14 @@ fn allow_paths_in_scopes<R: tauri::Runtime>(
 
 #[command]
 fn piper_is_available() -> bool {
-    cfg!(all(target_os = "windows", target_arch = "x86_64"))
+    let available = cfg!(all(target_os = "windows", target_arch = "x86_64"));
+    log::info!(
+        "[Piper] Native availability probe returned {} ({}-{}).",
+        available,
+        std::env::consts::OS,
+        std::env::consts::ARCH
+    );
+    available
 }
 
 #[cfg(desktop)]

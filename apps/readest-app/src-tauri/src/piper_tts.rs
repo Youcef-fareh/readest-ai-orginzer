@@ -174,13 +174,34 @@ async fn is_installed(directory: &Path, model: &Model) -> Result<bool, String> {
 pub async fn piper_list_installed_voices<R: tauri::Runtime>(
     app: AppHandle<R>,
 ) -> Result<Vec<String>, String> {
-    let root = models_dir(&app)?;
+    log::info!("[Piper] Checking installed voice models.");
+    let root = models_dir(&app).map_err(|error| {
+        log::error!(
+            "[Piper] Could not resolve the voice-model directory: {}",
+            error
+        );
+        error
+    })?;
     let mut installed = Vec::new();
     for model in &MODELS {
-        if is_installed(&root.join(model.id), model).await? {
-            installed.push(model.id.to_string());
+        match is_installed(&root.join(model.id), model).await {
+            Ok(true) => installed.push(model.id.to_string()),
+            Ok(false) => {}
+            Err(error) => {
+                log::error!(
+                    "[Piper] Could not inspect installed model {}: {}",
+                    model.id,
+                    error
+                );
+                return Err(error);
+            }
         }
     }
+    log::info!(
+        "[Piper] Installed voice scan succeeded: {} of {} models found.",
+        installed.len(),
+        MODELS.len()
+    );
     Ok(installed)
 }
 
@@ -311,6 +332,15 @@ pub async fn piper_download_voice<R: tauri::Runtime>(
     }
     .await;
 
+    match &result {
+        Ok(()) => log::info!("[Piper] Voice model {} downloaded and verified.", model.id),
+        Err(error) => log::error!(
+            "[Piper] Voice model {} download failed: {}",
+            model.id,
+            error
+        ),
+    }
+
     if result.is_err() {
         for path in [&model_temp, &config_temp, &marker_path] {
             if let Err(error) = tokio::fs::remove_file(path).await {
@@ -425,13 +455,14 @@ pub async fn piper_synthesize<R: tauri::Runtime>(
     if !is_installed(&directory, model).await? {
         return Err("Piper voice model is not installed".to_string());
     }
+    log::info!("[Piper] Starting synthesis with voice {voice_id}.");
     let model_file_path = model_path(&directory, model.model);
     let config_path = model_path(&directory, model.config);
     let piper_rs_config_path = directory.join(format!("{}{PIPER_RS_CONFIG_SUFFIX}", model.id));
     let model_id = model.id;
     let text = text.trim().to_string();
 
-    tauri::async_runtime::spawn_blocking(move || {
+    let result = tauri::async_runtime::spawn_blocking(move || {
         let engines = ENGINES.get_or_init(|| Mutex::new(HashMap::new()));
         let mut engines = engines
             .lock()
@@ -456,7 +487,12 @@ pub async fn piper_synthesize<R: tauri::Runtime>(
         Ok(STANDARD.encode(audio))
     })
     .await
-    .map_err(|error| format!("Piper synthesis task failed: {error}"))?
+    .map_err(|error| format!("Piper synthesis task failed: {error}"))?;
+
+    if let Err(error) = &result {
+        log::error!("[Piper] Synthesis failed for voice {}: {}", voice_id, error);
+    }
+    result
 }
 
 #[cfg(test)]
