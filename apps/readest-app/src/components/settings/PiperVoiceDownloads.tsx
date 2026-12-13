@@ -81,7 +81,14 @@ const PiperVoiceDownloads: React.FC<PiperVoiceDownloadsProps> = ({ onBack, onIns
 
   return (
     <div className='my-4 w-full space-y-6'>
-      <SubPageHeader parentLabel={_('TTS')} currentLabel='Piper' onBack={onBack} />
+      <SubPageHeader
+        parentLabel={_('TTS')}
+        currentLabel='Piper'
+        description={_(
+          'Download Piper voice models for offline text-to-speech. Available in the Windows x64 desktop app.',
+        )}
+        onBack={onBack}
+      />
       {loading ? (
         <div className='flex justify-center py-8' aria-busy='true'>
           <PiSpinner className='text-base-content/60 h-6 w-6 animate-spin' />

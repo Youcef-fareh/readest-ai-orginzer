@@ -49,7 +49,7 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
   const hasPremium = isCustomTTSAllowed(token);
   const [showCustomServices, setShowCustomServices] = useState(false);
   const [showPiperVoices, setShowPiperVoices] = useState(false);
-  const [piperAvailable, setPiperAvailable] = useState(false);
+  const [piperAvailable, setPiperAvailable] = useState<boolean | null>(null);
   const [returnTo, setReturnTo] = useState(() => returnToVoices);
   const [showVoices, setShowVoices] = useState(returnTo !== null);
   // Spent on this mount: a later open of Settings starts on this panel again.
@@ -168,7 +168,7 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
   useEffect(() => {
     let current = true;
     if (!appService?.isWindowsApp) {
-      setPiperAvailable(false);
+      setPiperAvailable(null);
       return () => {
         current = false;
       };
@@ -257,6 +257,9 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
             setShowVoices(false);
           }}
           onDefaultChange={refreshDefaultVoiceName}
+          onOpenPiperDownloads={
+            appService?.isWindowsApp ? () => setShowPiperVoices(true) : undefined
+          }
           initialSection={returnTo ?? ''}
           onLeave={(section) => {
             returnToVoices = section;
@@ -308,12 +311,18 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
           onClick={handleOpenCustomServices}
           data-setting-id='settings.tts.customServices'
         />
-        {piperAvailable && (
+        {appService?.isWindowsApp && (
           <NavigationRow
             title='Piper'
-            status={`${_('Offline voices')}: ${['en', 'ar', 'fr']
-              .map(getVoiceLanguageName)
-              .join(' · ')}`}
+            status={
+              piperAvailable === null
+                ? _('Checking Piper availability')
+                : piperAvailable
+                  ? `${_('Offline voices')}: ${['en', 'ar', 'fr']
+                      .map(getVoiceLanguageName)
+                      .join(' · ')}`
+                  : _('Piper is unavailable in this build')
+            }
             onClick={() => setShowPiperVoices(true)}
             data-setting-id='settings.tts.piper'
           />

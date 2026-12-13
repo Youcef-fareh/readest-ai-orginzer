@@ -13,7 +13,7 @@ import type { VoiceLibrary } from '@/services/tts/voiceLibrary';
 import { getPagePreviewText, getSampleText } from '@/services/tts/voicePreviewText';
 import { navigateToLogin, navigateToProfile } from '@/utils/nav';
 import VoiceList, { getVoiceLanguageName } from '@/components/tts/VoiceList';
-import { BoxedList, SettingsRow, SettingsSelect } from './primitives';
+import { BoxedList, NavigationRow, SettingsRow, SettingsSelect } from './primitives';
 import SubPageHeader from './SubPageHeader';
 
 interface TTSVoicesPageProps {
@@ -25,6 +25,7 @@ interface TTSVoicesPageProps {
   bookKey: string | null;
   onBack: () => void;
   onDefaultChange: () => void;
+  onOpenPiperDownloads?: () => void;
   // The engine to show at first ('' for all of them): the one on show before a
   // sign-in round trip.
   initialSection: string;
@@ -46,6 +47,7 @@ const TTSVoicesPage: React.FC<TTSVoicesPageProps> = ({
   bookKey,
   onBack,
   onDefaultChange,
+  onOpenPiperDownloads,
   initialSection,
   onLeave,
 }) => {
@@ -161,6 +163,19 @@ const TTSVoicesPage: React.FC<TTSVoicesPageProps> = ({
           )}
         </SettingsRow>
       </BoxedList>
+      {onOpenPiperDownloads && (
+        <BoxedList
+          title={_('Offline voices')}
+          description={_('Download Piper voice models to use text-to-speech offline')}
+        >
+          <NavigationRow
+            title='Piper'
+            status={_('Download and manage voice models')}
+            onClick={onOpenPiperDownloads}
+            data-setting-id='settings.tts.piper'
+          />
+        </BoxedList>
+      )}
       <div className='flex flex-col gap-4'>
         <div className='eink-bordered bg-base-100 focus-within:ring-base-content/15 eink:focus-within:ring-base-content flex h-9 w-full items-center rounded-lg focus-within:ring-2'>
           <MdSearch className='text-base-content/50 ms-3 h-4 w-4 shrink-0' />

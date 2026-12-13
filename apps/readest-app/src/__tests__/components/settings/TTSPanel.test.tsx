@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   } as unknown as ViewSettings,
   token: null as string | null,
   user: null as { id: string } | null,
+  appService: null as { isWindowsApp: boolean } | null,
   push: vi.fn(),
 }));
 
@@ -36,7 +37,7 @@ vi.mock('@/utils/misc', async (importOriginal) => ({
 }));
 
 vi.mock('@/context/EnvContext', () => ({
-  useEnv: () => ({ envConfig: {} }),
+  useEnv: () => ({ envConfig: {}, appService: state.appService }),
 }));
 
 vi.mock('@/store/readerStore', () => ({
@@ -102,6 +103,11 @@ vi.mock('@/services/tts/voiceLibrary', () => ({
         : [],
   }),
 }));
+vi.mock('@/services/tts/providers/piper', () => ({
+  PiperSpeechProvider: class {},
+  PIPER_VOICE_MODELS: [],
+  isPiperAvailable: vi.fn().mockResolvedValue(false),
+}));
 
 vi.mock('@/services/tts/voicePreview', () => ({
   canPreviewEngine: () => true,
@@ -121,9 +127,13 @@ describe('TTSPanel voice library row', () => {
   beforeEach(() => {
     localStorage.clear();
     state.uiLocale = 'en-US';
+    state.appService = null;
   });
 
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    state.appService = null;
+  });
 
   it("names the language's default voice, else says it is automatic", async () => {
     const { unmount } = render(<TTSPanel bookKey='' onRegisterReset={vi.fn()} />);
@@ -141,6 +151,19 @@ describe('TTSPanel voice library row', () => {
     expect(TTSUtils.getDefaultVoice('en')).toEqual({ engine: 'edge-tts', voiceId: ARIA.id });
     fireEvent.click(screen.getByText('TTS'));
     expect(await screen.findByText('English · Aria')).toBeTruthy();
+  });
+
+  it('shows Piper setup from the voice library on Windows when Piper is unavailable', async () => {
+    state.appService = { isWindowsApp: true };
+    render(<TTSPanel bookKey='' onRegisterReset={vi.fn()} />);
+
+    expect(await screen.findByText('Piper is unavailable in this build')).toBeTruthy();
+    fireEvent.click(screen.getByText('Voice Library'));
+
+    expect(
+      await screen.findByText('Download Piper voice models to use text-to-speech offline'),
+    ).toBeTruthy();
+    expect(screen.getByText('Download and manage voice models')).toBeTruthy();
   });
 });
 
