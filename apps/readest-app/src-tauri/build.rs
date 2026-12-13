@@ -29,7 +29,7 @@ fn main() {
     // its own port, which is a remote origin, so it needs these permissions
     // granted via capabilities (see capabilities/webdriver-remote.json).
     // With a manifest defined, LOCAL windows also resolve app commands
-    // through the ACL, so capabilities/default.json must grant them too.
+    // through the ACL, so a local capability must grant them too.
     // Keep this list in sync with the generate_handler! list in lib.rs.
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
@@ -49,6 +49,10 @@ fn main() {
             "read_dir",
             "write_backup_zip",
             "tts_write_pack",
+            "piper_is_available",
+            "piper_list_installed_voices",
+            "piper_download_voice",
+            "piper_synthesize",
             "extract_backup_zip",
             "parse_epub_metadata",
             "extract_epub_cover_full",

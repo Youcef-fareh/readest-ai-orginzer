@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "piper-tts",
+  "description": "Grants native Piper commands to Windows reader windows.",
+  "windows": ["main", "reader-*"],
+  "platforms": ["windows"],
+  "permissions": [
+    "allow-piper-is-available",
+    "allow-piper-list-installed-voices",
+    "allow-piper-download-voice",
+    "allow-piper-synthesize"
+  ]
+}
