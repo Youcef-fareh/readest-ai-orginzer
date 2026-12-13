@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { UserPlan } from '@/types/quota';
+import { isSelfHosted } from '@/utils/access';
 
 interface DeleteConfirmationModalProps {
   title: string;
@@ -150,6 +151,7 @@ const AccountActions: React.FC<AccountActionsProps> = ({
 }) => {
   const _ = useTranslation();
   const { appService } = useEnv();
+  const selfHosted = isSelfHosted();
   const [pendingAction, setPendingAction] = useState<'account' | 'books' | null>(null);
 
   const confirmations = {
@@ -190,7 +192,7 @@ const AccountActions: React.FC<AccountActionsProps> = ({
                 {userEmail}
               </p>
               <p>{planName}</p>
-              {(userPlan !== 'free' || customizationPurchased) && (
+              {!selfHosted && (userPlan !== 'free' || customizationPurchased) && (
                 <p className='font-semibold'>{_('This account has a paid plan or purchases.')}</p>
               )}
             </div>
@@ -198,14 +200,14 @@ const AccountActions: React.FC<AccountActionsProps> = ({
         </DeleteConfirmationModal>
       )}
       <div className='flex flex-col gap-4 md:grid md:grid-cols-2 lg:grid-cols-3'>
-        {appService?.hasIAP && iapAvailable ? (
+        {!selfHosted && appService?.hasIAP && iapAvailable ? (
           <button
             onClick={onRestorePurchase}
             className='bg-base-300 hover:bg-base-content/15 text-base-content border-base-content/10 eink-bordered w-full rounded-lg border px-6 py-3 font-medium transition-colors duration-150 md:w-auto'
           >
             {_('Restore Purchase')}
           </button>
-        ) : (
+        ) : !selfHosted ? (
           userPlan !== 'free' &&
           !giftOnly && (
             <button
@@ -215,8 +217,8 @@ const AccountActions: React.FC<AccountActionsProps> = ({
               {_('Manage Subscription')}
             </button>
           )
-        )}
-        {onRedeemGiftCard && (
+        ) : null}
+        {!selfHosted && onRedeemGiftCard && (
           <button
             onClick={onRedeemGiftCard}
             className='bg-base-300 hover:bg-base-content/15 text-base-content border-base-content/10 eink-bordered w-full rounded-lg border px-6 py-3 font-medium transition-colors duration-150 md:w-auto'

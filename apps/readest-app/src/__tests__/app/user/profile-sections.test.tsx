@@ -7,6 +7,7 @@ import { navigateBackFromProfile } from '@/utils/nav';
 const mocks = vi.hoisted(() => ({
   aiCredits: null as { name: string } | null,
   params: new URLSearchParams(),
+  selfHosted: false,
   router: { push: vi.fn(), replace: vi.fn(), back: vi.fn() },
 }));
 
@@ -37,6 +38,7 @@ vi.mock('@/hooks/useAvailablePlans', () => ({
 vi.mock('@/utils/nav', () => ({ navigateBackFromProfile: vi.fn() }));
 vi.mock('@/utils/event', () => ({ eventDispatcher: { dispatch: vi.fn() } }));
 vi.mock('@/services/environment', () => ({ isTauriAppPlatform: () => false }));
+vi.mock('@/utils/access', () => ({ isSelfHosted: () => mocks.selfHosted }));
 vi.mock('@/libs/payment/iap/client', () => ({}));
 vi.mock('@/libs/payment/stripe/client', () => ({}));
 vi.mock('@/libs/payment/gift/client', () => ({
@@ -63,7 +65,10 @@ vi.mock('@/app/user/components/UsageStats', () => ({
     </>
   ),
 }));
-vi.mock('@/app/user/components/PlansComparison', () => ({ default: () => null }));
+vi.mock('@/app/user/components/PlansComparison', () => ({
+  default: () => <div>plan comparison</div>,
+}));
+vi.mock('@/app/user/components/PlansFaq', () => ({ default: () => <div>plans faq</div> }));
 vi.mock('@/app/user/components/AccountActions', () => ({
   default: ({ onManageSync }: { onManageSync: () => void }) => (
     <button type='button' onClick={onManageSync}>
@@ -89,6 +94,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   mocks.aiCredits = null;
+  mocks.selfHosted = false;
 });
 
 const goBack = () => fireEvent.click(screen.getByRole('button', { name: 'Go Back' }));
@@ -125,6 +131,15 @@ it('opens the account page for section=shared-links', () => {
 
   expect(screen.queryByText('shared links section')).toBeNull();
   expect(screen.getByText('usage stats')).toBeTruthy();
+});
+
+it('hides plans and purchase UI in a self-hosted fork', () => {
+  mocks.params = new URLSearchParams({ redirect: '/library' });
+  mocks.selfHosted = true;
+  render(<ProfilePage />);
+
+  expect(screen.queryByText('plan comparison')).toBeNull();
+  expect(screen.queryByText('plans faq')).toBeNull();
 });
 
 it("shows this week's AI credits in the usage card", () => {

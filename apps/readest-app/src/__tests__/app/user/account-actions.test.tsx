@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import AccountActions from '@/app/user/components/AccountActions';
 import type { UserPlan } from '@/types/quota';
 
+const mocks = vi.hoisted(() => ({ selfHosted: false }));
+
 vi.mock('@/context/EnvContext', () => ({
   useEnv: () => ({ appService: { hasIAP: false } }),
 }));
@@ -13,6 +15,7 @@ vi.mock('@/hooks/useTranslation', () => ({
     (key: string, params?: Record<string, string | number>): string =>
       params ? key.replace(/\{\{(\w+)\}\}/g, (_match, name) => String(params[name] ?? '')) : key,
 }));
+vi.mock('@/utils/access', () => ({ isSelfHosted: () => mocks.selfHosted }));
 
 const renderActions = (
   userPlan: UserPlan = 'free',
@@ -47,7 +50,21 @@ const confirmButton = () =>
   screen.getByRole('button', { name: 'Delete Permanently' }) as HTMLButtonElement;
 const confirmationInput = () => screen.getByRole('textbox', { name: 'Type DELETE to confirm' });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  mocks.selfHosted = false;
+});
+
+describe('self-hosted account actions', () => {
+  it('hides subscription, restore, and gift actions', () => {
+    mocks.selfHosted = true;
+    renderActions('plus', false, false, vi.fn());
+
+    expect(screen.queryByRole('button', { name: 'Manage Subscription' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Restore Purchase' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Redeem Gift Card' })).toBeNull();
+  });
+});
 
 describe('account deletion confirmation (#7251)', () => {
   it('identifies the account and its plan inside the confirmation', () => {

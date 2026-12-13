@@ -311,7 +311,9 @@ const TTSPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }
         {piperAvailable && (
           <NavigationRow
             title='Piper'
-            status={['en', 'ar', 'fr'].map(getVoiceLanguageName).join(' · ')}
+            status={`${_('Offline voices')}: ${['en', 'ar', 'fr']
+              .map(getVoiceLanguageName)
+              .join(' · ')}`}
             onClick={() => setShowPiperVoices(true)}
             data-setting-id='settings.tts.piper'
           />

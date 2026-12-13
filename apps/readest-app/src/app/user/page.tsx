@@ -19,6 +19,7 @@ import type { GiftCardsResponse, GiftPrice } from '@/types/gift';
 import { navigateBackFromProfile } from '@/utils/nav';
 import { eventDispatcher } from '@/utils/event';
 import { isTauriAppPlatform } from '@/services/environment';
+import { isSelfHosted } from '@/utils/access';
 import { getPlanDetails, shouldUseBillingPortal } from './utils/plan';
 import { Toast } from '@/components/Toast';
 import {
@@ -178,6 +179,7 @@ const ProfilePage = () => {
   const { quotas: planQuotas, userProfilePlan = 'free', customizationPurchased } = useQuotaStats();
   const aiCredits = useAICredits();
   const quotas = aiCredits ? [...planQuotas, aiCredits] : planQuotas;
+  const selfHosted = isSelfHosted();
 
   // The Gift Card tile shows the lowest and the buy view sells at these, so
   // they load once here. An IAP build sells gifts through its store only:
@@ -510,7 +512,7 @@ const ProfilePage = () => {
                     <SyncPassphraseSection />
                     <SyncDevicesSection />
                   </div>
-                ) : giftView ? (
+                ) : giftView && !selfHosted ? (
                   // Without the account block above it, the buy page clears the
                   // fixed header itself (64px on phones, 84px under macOS
                   // traffic lights).
@@ -534,20 +536,24 @@ const ProfilePage = () => {
                   </div>
                 ) : (
                   <>
-                    <div className='flex flex-col gap-y-8 px-2 sm:px-6'>
-                      <PlansComparison
-                        availablePlans={availablePlans}
-                        userPlan={userProfilePlan}
-                        customizationPurchased={customizationPurchased}
-                        gift={gift}
-                        giftPrices={giftPrices}
-                        onSubscribe={buyThroughIAP ? handleIAPSubscribe : handleStripeSubscribe}
-                        onGiftCard={handleGiftCard}
-                      />
-                    </div>
-                    <div className='px-6'>
-                      <PlansFaq />
-                    </div>
+                    {!selfHosted && (
+                      <>
+                        <div className='flex flex-col gap-y-8 px-2 sm:px-6'>
+                          <PlansComparison
+                            availablePlans={availablePlans}
+                            userPlan={userProfilePlan}
+                            customizationPurchased={customizationPurchased}
+                            gift={gift}
+                            giftPrices={giftPrices}
+                            onSubscribe={buyThroughIAP ? handleIAPSubscribe : handleStripeSubscribe}
+                            onGiftCard={handleGiftCard}
+                          />
+                        </div>
+                        <div className='px-6'>
+                          <PlansFaq />
+                        </div>
+                      </>
+                    )}
                     <div className='flex flex-col gap-y-8 px-6'>
                       <AccountActions
                         userEmail={userEmail}
