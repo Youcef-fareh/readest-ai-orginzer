@@ -136,7 +136,7 @@ fn prepare_piper_espeak_data() {
         target_root.join(&target).join(&profile).join("build"),
         target_root.join(&profile).join("build"),
     ];
-    let data_dir = build_dirs
+    let espeak_build_dirs = build_dirs
         .iter()
         .filter_map(|path| fs::read_dir(path).ok())
         .flatten()
@@ -146,20 +146,48 @@ fn prepare_piper_espeak_data() {
             let name = name.to_string_lossy();
             name.starts_with("espeak-rs-sys-") || name.starts_with("espeak_rs_sys-")
         })
-        .map(|entry| entry.path().join("out").join("build").join("espeak-ng-data"))
-        .find(|path| {
-            ["phondata", "en_dict", "ar_dict", "fr_dict"]
+        .map(|entry| entry.path().join("out").join("build"))
+        .filter(|path| path.join("CMakeCache.txt").is_file())
+        .collect::<Vec<_>>();
+    let cmake_profile = env::var("ESPEAK_LIB_PROFILE").unwrap_or_else(|_| "Release".to_string());
+    let data_files = ["phondata", "en_dict", "ar_dict", "fr_dict"];
+    let data_dir = espeak_build_dirs
+        .iter()
+        .map(|path| path.join("espeak-ng-data"))
+        .find(|path| data_files.iter().all(|file| path.join(file).is_file()))
+        .or_else(|| {
+            let build_dir = espeak_build_dirs.first().unwrap_or_else(|| {
+                panic!(
+                    "eSpeak-NG CMake output was not found in Cargo build directories: {}",
+                    build_dirs
+                        .iter()
+                        .map(|path| path.display().to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            });
+            let cmake = env::var_os("CMAKE").unwrap_or_else(|| "cmake".into());
+            let status = Command::new(cmake)
+                .arg("--build")
+                .arg(build_dir)
+                .arg("--target")
+                .arg("data")
+                .arg("--config")
+                .arg(&cmake_profile)
+                .status()
+                .expect("could not run CMake to compile eSpeak-NG phoneme data");
+            if !status.success() {
+                panic!("CMake failed to compile eSpeak-NG phoneme data: {status}");
+            }
+            let path = build_dir.join("espeak-ng-data");
+            data_files
                 .iter()
                 .all(|file| path.join(file).is_file())
+                .then_some(path)
         })
         .unwrap_or_else(|| {
             panic!(
-                "compiled eSpeak-NG data was not found in Cargo build directories: {}; enable espeak-rs-sys/compile-espeak-intonations",
-                build_dirs
-                    .iter()
-                    .map(|path| path.display().to_string())
-                    .collect::<Vec<_>>()
-                    .join(", ")
+                "CMake completed without the required eSpeak-NG phoneme files; enable espeak-rs-sys/compile-espeak-intonations"
             )
         });
 
