@@ -136,19 +136,11 @@ fn prepare_piper_espeak_data() {
         target_root.join(&target).join(&profile).join("build"),
         target_root.join(&profile).join("build"),
     ];
-    let espeak_build_dirs = build_dirs
-        .iter()
-        .filter_map(|path| fs::read_dir(path).ok())
-        .flatten()
-        .filter_map(Result::ok)
-        .filter(|entry| {
-            let name = entry.file_name();
-            let name = name.to_string_lossy();
-            name.starts_with("espeak-rs-sys-") || name.starts_with("espeak_rs_sys-")
-        })
-        .map(|entry| entry.path().join("out").join("build"))
-        .filter(|path| path.join("CMakeCache.txt").is_file())
-        .collect::<Vec<_>>();
+    let mut espeak_build_dirs = Vec::new();
+    for root in &build_dirs {
+        find_espeak_cmake_build_dirs(root, 0, &mut espeak_build_dirs)
+            .expect("could not inspect Cargo build outputs for eSpeak-NG");
+    }
     let cmake_profile = env::var("ESPEAK_LIB_PROFILE").unwrap_or_else(|_| "Release".to_string());
     let data_files = ["phondata", "en_dict", "ar_dict", "fr_dict"];
     let data_dir = espeak_build_dirs
@@ -196,6 +188,41 @@ fn prepare_piper_espeak_data() {
         .join("espeak-ng-data");
     copy_directory(&data_dir, &destination).expect("could not stage Piper eSpeak-NG data");
     println!("cargo:rerun-if-changed={}", data_dir.display());
+}
+
+fn find_espeak_cmake_build_dirs(
+    directory: &Path,
+    depth: usize,
+    results: &mut Vec<PathBuf>,
+) -> std::io::Result<()> {
+    if depth > 5 || !directory.is_dir() {
+        return Ok(());
+    }
+
+    for entry in fs::read_dir(directory)? {
+        let entry = entry?;
+        let path = entry.path();
+        if entry.file_type()?.is_dir() {
+            find_espeak_cmake_build_dirs(&path, depth + 1, results)?;
+            continue;
+        }
+        if entry.file_name() != "CMakeCache.txt" {
+            continue;
+        }
+
+        let cache = fs::read_to_string(&path)?;
+        if cache.lines().any(|line| {
+            line.starts_with("CMAKE_HOME_DIRECTORY:INTERNAL=")
+                && line.to_ascii_lowercase().contains("espeak-ng")
+        }) {
+            if let Some(build_dir) = path.parent() {
+                if !results.iter().any(|existing| existing == build_dir) {
+                    results.push(build_dir.to_path_buf());
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 fn copy_directory(source: &Path, destination: &Path) -> std::io::Result<()> {
