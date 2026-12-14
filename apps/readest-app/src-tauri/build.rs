@@ -101,6 +101,7 @@ fn main() {
 fn prepare_piper_espeak_data() {
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR is not set"));
     let profile = env::var("PROFILE").expect("PROFILE is not set");
+    let target = env::var("TARGET").expect("TARGET is not set");
     let build_dir = out_dir
         .ancestors()
         .find(|path| {
@@ -113,14 +114,37 @@ fn prepare_piper_espeak_data() {
         })
         .expect("could not locate the Cargo build directory");
 
-    let data_dir = fs::read_dir(build_dir)
-        .expect("could not inspect Cargo build outputs")
+    let profile_dir = build_dir
+        .parent()
+        .expect("Cargo build directory has no profile directory");
+    let target_or_root_dir = profile_dir
+        .parent()
+        .expect("Cargo profile directory has no target directory");
+    let target_root = if target_or_root_dir
+        .file_name()
+        .and_then(|name| name.to_str())
+        == Some(target.as_str())
+    {
+        target_or_root_dir
+            .parent()
+            .expect("target directory has no Cargo root")
+    } else {
+        target_or_root_dir
+    };
+    let build_dirs = [
+        build_dir.to_path_buf(),
+        target_root.join(&target).join(&profile).join("build"),
+        target_root.join(&profile).join("build"),
+    ];
+    let data_dir = build_dirs
+        .iter()
+        .filter_map(|path| fs::read_dir(path).ok())
+        .flatten()
         .filter_map(Result::ok)
         .filter(|entry| {
-            entry
-                .file_name()
-                .to_string_lossy()
-                .starts_with("espeak-rs-sys-")
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            name.starts_with("espeak-rs-sys-") || name.starts_with("espeak_rs_sys-")
         })
         .map(|entry| entry.path().join("out").join("build").join("espeak-ng-data"))
         .find(|path| {
@@ -128,9 +152,16 @@ fn prepare_piper_espeak_data() {
                 .iter()
                 .all(|file| path.join(file).is_file())
         })
-        .expect(
-            "compiled eSpeak-NG data was not built; enable espeak-rs-sys/compile-espeak-intonations",
-        );
+        .unwrap_or_else(|| {
+            panic!(
+                "compiled eSpeak-NG data was not found in Cargo build directories: {}; enable espeak-rs-sys/compile-espeak-intonations",
+                build_dirs
+                    .iter()
+                    .map(|path| path.display().to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        });
 
     let destination = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"))
         .join("resources")
