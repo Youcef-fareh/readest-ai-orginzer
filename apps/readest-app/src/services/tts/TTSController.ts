@@ -2604,6 +2604,11 @@ export class TTSController extends EventTarget {
     const preferred = TTSUtils.getPreferredClientForLang(lang);
     const languageClient = this.#availableClients.find((client) => client.name === preferred);
     if (languageClient && !this.narrationActive) this.ttsClient = languageClient;
+    if (preferred && !languageClient) {
+      console.warn(`[TTS] Preferred engine ${preferred} is unavailable for language ${lang}`);
+    } else {
+      console.info(`[TTS] Using ${this.ttsClient.name} for language ${lang}`);
+    }
     // Readest Voice is a remembered choice, never a default: for a book in a
     // language it has no voice for, the default engine reads instead, and the
     // choice stays remembered for books it can read.

@@ -101,6 +101,16 @@ export class WebSpeechClient implements TTSClient {
 
   #synth = window.speechSynthesis;
 
+  #refreshVoices() {
+    if (!this.#synth) return;
+    const voices = this.#synth.getVoices().map((voice) => {
+      const webSpeechVoice = voice as WebSpeechVoice;
+      webSpeechVoice.id = voice.voiceURI || voice.name;
+      return webSpeechVoice;
+    });
+    this.#voices = this.#offlineVoicesOnly ? voices.filter((voice) => voice.localService) : voices;
+  }
+
   constructor(
     controller?: TTSController,
     options: { offlineVoicesOnly?: boolean; voiceGroupName?: string } = {},
@@ -121,14 +131,7 @@ export class WebSpeechClient implements TTSClient {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        const voices = this.#synth.getVoices().map((voice) => {
-          const webSpeechVoice = voice as WebSpeechVoice;
-          webSpeechVoice.id = voice.voiceURI || voice.name;
-          return webSpeechVoice;
-        });
-        this.#voices = this.#offlineVoicesOnly
-          ? voices.filter((voice) => voice.localService)
-          : voices;
+        this.#refreshVoices();
         // console.log('Voices', this.#voices);
         resolve();
       };
@@ -158,8 +161,14 @@ export class WebSpeechClient implements TTSClient {
   }
 
   getVoiceIdFromLang = async (lang: string) => {
+    this.#refreshVoices();
     const preferredVoiceId = TTSUtils.getPreferredVoice(this.name, lang);
     const preferredVoice = this.#voices.find((v) => v.id === preferredVoiceId);
+    if (preferredVoiceId && !preferredVoice) {
+      console.warn(
+        `[TTS] Saved Web Speech voice ${preferredVoiceId} is not currently available for ${lang}`,
+      );
+    }
     const defaultVoice = preferredVoice
       ? preferredVoice
       : (await this.getVoices(lang))[0]?.voices[0] || null;
@@ -244,6 +253,7 @@ export class WebSpeechClient implements TTSClient {
   }
 
   async getAllVoices(): Promise<TTSVoice[]> {
+    this.#refreshVoices();
     const voices = this.#voices.map((voice) => {
       return {
         id: voice.id,
@@ -256,6 +266,7 @@ export class WebSpeechClient implements TTSClient {
   }
 
   async getVoices(lang: string) {
+    this.#refreshVoices();
     const locale = lang === 'en' ? getUserLocale(lang) || lang : lang;
     const isNotBlacklisted = (voice: SpeechSynthesisVoice) => {
       return (

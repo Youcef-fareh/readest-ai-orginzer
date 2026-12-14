@@ -106,13 +106,37 @@ jobs:
           }
           $installer = Get-ChildItem $installerDirectory -Filter '*-setup.exe' |
             Select-Object -First 1
-          $portable = 'target\x86_64-pc-windows-msvc\release\readest.exe'
+          $releaseDirectory = 'target\x86_64-pc-windows-msvc\release'
+          $portableDirectory = 'target\readest-windows-x64-portable'
+          $portable = 'target\Readest-windows-x64-portable.zip'
           if (-not $installer) {
             throw 'The Windows NSIS installer was not produced.'
           }
-          if (-not (Test-Path $portable)) {
+          if (-not (Test-Path "$releaseDirectory\readest.exe")) {
             throw 'The portable Windows executable was not produced.'
           }
+          if (-not (Test-Path 'apps\readest-app\src-tauri\resources\espeak-ng-data\phondata')) {
+            throw 'The compiled eSpeak-NG phoneme data was not staged for the portable build.'
+          }
+          if (-not (Test-Path 'apps\readest-app\extensions\windows-thumbnail\target\windows_thumbnail.dll')) {
+            throw 'The Windows thumbnail resource was not built.'
+          }
+          if (Test-Path $portableDirectory) {
+            Remove-Item -Path $portableDirectory -Recurse -Force
+          }
+          New-Item -ItemType Directory -Force -Path $portableDirectory | Out-Null
+          Copy-Item "$releaseDirectory\readest.exe" $portableDirectory
+          foreach ($dll in Get-ChildItem $releaseDirectory -Filter '*.dll' -File) {
+            Copy-Item $dll.FullName $portableDirectory
+          }
+          Copy-Item `
+            'apps\readest-app\extensions\windows-thumbnail\target\windows_thumbnail.dll' `
+            "$portableDirectory\readest_thumbnail.dll"
+          Copy-Item `
+            'apps\readest-app\src-tauri\resources\espeak-ng-data' `
+            "$portableDirectory\espeak-ng-data" `
+            -Recurse
+          Compress-Archive -Path "$portableDirectory\*" -DestinationPath $portable -Force
           "INSTALLER_PATH=$($installer.FullName)" >> $env:GITHUB_ENV
           "PORTABLE_PATH=$((Resolve-Path $portable).Path)" >> $env:GITHUB_ENV
 
@@ -126,4 +150,4 @@ jobs:
             --target $env:GITHUB_SHA `
             --prerelease `
             --title "Readest Windows Piper test build $env:GITHUB_RUN_NUMBER" `
-            --notes "Windows x64 test build with native Piper support. This prerelease is not signed for automatic updates."
+            --notes "Windows x64 test build with native Piper support. Extract the portable ZIP as a complete folder before launching readest.exe. This prerelease is not signed for automatic updates."

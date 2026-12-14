@@ -66,6 +66,28 @@ describe('WebSpeechClient getVoices', () => {
     expect(en[0]!.voices.map((v) => v.name)).not.toContain('Denise');
   });
 
+  test('refreshes voices from the system before reading', async () => {
+    let systemVoices: SpeechSynthesisVoice[] = voices;
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: {
+        getVoices: () => systemVoices,
+        cancel: vi.fn(),
+        pause: vi.fn(),
+        resume: vi.fn(),
+        speak: vi.fn(),
+      },
+      configurable: true,
+    });
+    const refreshedClient = new WebSpeechClient();
+    await refreshedClient.init();
+
+    systemVoices = [...voices, makeVoice('Eric', 'en-US')];
+
+    const [group] = await refreshedClient.getVoices('en');
+
+    expect(group?.voices.map((voice) => voice.name)).toContain('Eric');
+  });
+
   test('does not support word boundaries (sentence highlight only)', () => {
     expect(client.getCapabilities().wordBoundaries).toBe(false);
   });

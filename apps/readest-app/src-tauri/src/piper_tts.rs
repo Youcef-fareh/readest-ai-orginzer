@@ -131,7 +131,10 @@ pub(crate) fn configure_espeak_data<R: tauri::Runtime>(app: &AppHandle<R>) -> bo
             .map_err(|error| format!("Could not resolve app resources: {error}"))?;
         let data_dir = resource_dir.join("espeak-ng-data");
         if !data_dir.join("phondata").is_file() {
-            return Err("Bundled eSpeak-NG phoneme data is missing".to_string());
+            return Err(format!(
+                "Bundled eSpeak-NG phoneme data is missing at {}",
+                data_dir.display()
+            ));
         }
         std::env::set_var("PIPER_ESPEAKNG_DATA_DIRECTORY", resource_dir);
         log::info!("[Piper] Bundled eSpeak-NG data is configured.");
