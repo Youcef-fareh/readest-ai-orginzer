@@ -115,8 +115,17 @@ jobs:
           if (-not (Test-Path "$releaseDirectory\readest.exe")) {
             throw 'The portable Windows executable was not produced.'
           }
-          if (-not (Test-Path 'apps\readest-app\src-tauri\resources\espeak-ng-data\phondata')) {
-            throw 'The compiled eSpeak-NG phoneme data was not staged for the portable build.'
+          $espeakDataDirectory = 'apps\readest-app\src-tauri\resources\espeak-ng-data'
+          $requiredEspeakFiles = @(
+            'phondata', 'phontab', 'phonindex', 'intonations',
+            'en_dict', 'ar_dict', 'fr_dict'
+          )
+          $missingEspeakFiles = @($requiredEspeakFiles | Where-Object {
+            $file = Get-Item "$espeakDataDirectory\$_" -ErrorAction SilentlyContinue
+            -not $file -or $file.Length -eq 0
+          })
+          if ($missingEspeakFiles.Count -gt 0) {
+            throw "Required eSpeak-NG data files were missing or empty: $($missingEspeakFiles -join ', ')."
           }
           if (-not (Test-Path 'apps\readest-app\extensions\windows-thumbnail\target\windows_thumbnail.dll')) {
             throw 'The Windows thumbnail resource was not built.'

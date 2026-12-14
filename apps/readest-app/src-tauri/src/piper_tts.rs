@@ -12,6 +12,15 @@ use tokio::io::AsyncWriteExt;
 const PIPER_RS_CONFIG_SUFFIX: &str = ".piper-rs.json";
 const INSTALL_MARKER: &str = ".readest-piper-model";
 const MAX_TEXT_CHARS: usize = 5_000;
+const ESPEAK_REQUIRED_DATA_FILES: [&str; 7] = [
+    "phondata",
+    "phontab",
+    "phonindex",
+    "intonations",
+    "en_dict",
+    "ar_dict",
+    "fr_dict",
+];
 
 #[derive(Clone, Copy)]
 struct ModelFile {
@@ -130,14 +139,26 @@ pub(crate) fn configure_espeak_data<R: tauri::Runtime>(app: &AppHandle<R>) -> bo
             .resource_dir()
             .map_err(|error| format!("Could not resolve app resources: {error}"))?;
         let data_dir = resource_dir.join("espeak-ng-data");
-        if !data_dir.join("phondata").is_file() {
+        let missing_files = ESPEAK_REQUIRED_DATA_FILES
+            .iter()
+            .filter_map(|file| match std::fs::metadata(data_dir.join(file)) {
+                Ok(metadata) if metadata.is_file() && metadata.len() > 0 => None,
+                Ok(_) => Some(format!("{file} (empty or not a file)")),
+                Err(error) => Some(format!("{file} ({error})")),
+            })
+            .collect::<Vec<_>>();
+        if !missing_files.is_empty() {
             return Err(format!(
-                "Bundled eSpeak-NG phoneme data is missing at {}",
-                data_dir.display()
+                "Bundled eSpeak-NG data at {} is incomplete; required files are missing, empty, or unreadable: {}",
+                data_dir.display(),
+                missing_files.join(", ")
             ));
         }
         std::env::set_var("PIPER_ESPEAKNG_DATA_DIRECTORY", resource_dir);
-        log::info!("[Piper] Bundled eSpeak-NG data is configured.");
+        log::info!(
+            "[Piper] Bundled eSpeak-NG data is configured from {}.",
+            data_dir.display()
+        );
         Ok(())
     }) {
         Ok(()) => true,

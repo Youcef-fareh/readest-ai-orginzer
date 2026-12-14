@@ -11,7 +11,8 @@ that WebView2 does not report requires a separate Windows.Media.SpeechSynthesis
 
 Piper model files are downloaded into the app's data directory. The Windows x64
 build also compiles and bundles the eSpeak-NG phoneme data Piper needs to
-synthesize; it is separate from the downloaded voice models.
+synthesize, including the phoneme tables, intonations, and language
+dictionaries; it is separate from the downloaded voice models.
 
 The portable Windows download is a ZIP containing the executable and its
 required resources. Extract the complete ZIP into a folder before launching

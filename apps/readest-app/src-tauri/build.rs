@@ -142,11 +142,19 @@ fn prepare_piper_espeak_data() {
             .expect("could not inspect Cargo build outputs for eSpeak-NG");
     }
     let cmake_profile = env::var("ESPEAK_LIB_PROFILE").unwrap_or_else(|_| "Release".to_string());
-    let data_files = ["phondata", "en_dict", "ar_dict", "fr_dict"];
+    let data_files = [
+        "phondata",
+        "phontab",
+        "phonindex",
+        "intonations",
+        "en_dict",
+        "ar_dict",
+        "fr_dict",
+    ];
     let data_dir = espeak_build_dirs
         .iter()
         .map(|path| path.join("espeak-ng-data"))
-        .find(|path| data_files.iter().all(|file| path.join(file).is_file()))
+        .find(|path| has_nonempty_files(path, &data_files))
         .or_else(|| {
             let build_dir = espeak_build_dirs.first().unwrap_or_else(|| {
                 panic!(
@@ -172,10 +180,7 @@ fn prepare_piper_espeak_data() {
                 panic!("CMake failed to compile eSpeak-NG phoneme data: {status}");
             }
             let path = build_dir.join("espeak-ng-data");
-            data_files
-                .iter()
-                .all(|file| path.join(file).is_file())
-                .then_some(path)
+            has_nonempty_files(&path, &data_files).then_some(path)
         })
         .unwrap_or_else(|| {
             panic!(
@@ -188,6 +193,14 @@ fn prepare_piper_espeak_data() {
         .join("espeak-ng-data");
     copy_directory(&data_dir, &destination).expect("could not stage Piper eSpeak-NG data");
     println!("cargo:rerun-if-changed={}", data_dir.display());
+}
+
+fn has_nonempty_files(directory: &Path, files: &[&str]) -> bool {
+    files.iter().all(|file| {
+        fs::metadata(directory.join(file))
+            .map(|metadata| metadata.is_file() && metadata.len() > 0)
+            .unwrap_or(false)
+    })
 }
 
 fn find_espeak_cmake_build_dirs(
